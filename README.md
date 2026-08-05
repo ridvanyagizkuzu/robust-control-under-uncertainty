@@ -5,7 +5,8 @@ Preprint of:
 **Robust Control Under Uncertainty - A Review of Synthesis, Estimation, and Data-Driven Design**  
 Rıdvan Yağız Kuzu, 2026
 
-[Read or download the preprint (PDF)](preprint.pdf)
+[Read or download the preprint (PDF)](preprint.pdf)  
+[View the LaTeX source](preprint.tex)
 
 ## Abstract
 

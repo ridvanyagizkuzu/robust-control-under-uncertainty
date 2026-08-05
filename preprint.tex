@@ -1,0 +1,1475 @@
+\documentclass[journal,onecolumn,10pt]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,bm,mathtools}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Robust Control Under Uncertainty: A Critical Review of Synthesis, Estimation, Inversion, and Data-Driven Design},
+  pdfauthor={Ridvan Yagiz Kuzu},
+  pdfsubject={Robust control review paper},
+  pdfkeywords={robust control, H-infinity, mu-synthesis, disturbance estimation, stable inversion, data-driven control}
+}
+\usepackage{url}
+\usepackage{enumitem}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\Hinf}{\mathcal{H}_{\infty}}
+\newcommand{\Htwo}{\mathcal{H}_{2}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\jomega}{\mathrm{j}\omega}
+\newcommand{\norminf}[1]{\left\lVert #1\right\rVert_{\infty}}
+\newcommand{\svmax}{\bar{\sigma}}
+\newcommand{\svmin}{\underline{\sigma}}
+
+\title{Robust Control Under Uncertainty - A Review of Synthesis, Estimation, and Data-Driven Design}
+
+\author{R\i{}dvan Ya\u{g}\i{}z Kuzu%
+\thanks{Senior Design Engineer. E-mail: ridvanyagizkuzu@gmail.com}}
+
+\markboth{}%
+{}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\vspace{-1.0em}
+{\small\itshape Preprint, Version 1.0 --- August 5, 2026}
+\vspace{0.75em}
+\end{center}
+
+\begin{abstract}
+Robust control comprises design traditions that place the burden of uncertainty management in different parts of the closed loop. Minimax and structured synthesis allocate robustness offline; disturbance observers and related estimators seek nominal-performance recovery online; sliding and hybrid controllers pursue invariance or mode-dependent guarantees; stable inversion and output regulation address structural tracking feasibility; and predictive, distributed, safety-filtered, or data-driven methods incorporate constraints, information structure, and finite data. Because these paradigms certify different objects, nominal tracking error alone is an inadequate basis for comparison. This paper presents a critical narrative review of 170 foundational and recent sources spanning 1945--2026. The literature is evaluated through a common contract consisting of the uncertainty object, regulated property, mathematical certificate, and implementation envelope. The review connects sensitivity limitations, $\Hinf$ and $\mu$ synthesis, LMIs and IQCs, decentralized and system-level synthesis, disturbance estimation, sliding-mode and switched control, stable inversion, robust and stochastic MPC, control-oriented identification, direct data-driven control, sampled-data implementation, delays, networks, saturation, and controller reduction. Particular attention is given to disagreements that are obscured by nominal comparisons: full-block versus structured uncertainty, fixed worst-case attenuation versus online recovery, deterministic versus probabilistic feasibility, direct versus indirect use of data, and nominal inversion versus robust regulation. The resulting guidance links method selection to uncertainty geometry, disturbance compensability, nonminimum-phase structure, actuator authority, communication, constraints, and data quality.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Robust control, $\Hinf$ control, $\mu$-synthesis, decentralized control, system-level synthesis, disturbance observer, sliding-mode control, stable inversion, robust model predictive control, stochastic control, data-driven control, sampled-data systems.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{R}{obust} control is concerned not only with stabilizing a nominal model, but with preserving declared closed-loop properties over a specified family of plant variations, exogenous inputs, nonlinear effects, communication constraints, and implementation errors. A defensible robustness claim therefore identifies four elements: the uncertainty object, the regulated map or time-domain property, the certificate, and the implementation envelope. Without these elements, ``robustness'' can mean anything from an induced-norm guarantee to tolerance observed in a limited simulation sweep.
+
+The field developed through several complementary traditions. Frequency-domain sensitivity theory established that feedback redistributes amplification rather than eliminating it \cite{bode1945,zames1981,zames1983}. The internal-model principle gave a structural condition for robust regulation \cite{francis1976internal}, while unstable poles, nonminimum-phase zeros, delay, and bandwidth were formalized as unavoidable design limitations \cite{freudenberg1985,seron1997}. Factorization, stability radii, gap metrics, and quantitative-feedback theory supplied different notions of plant neighborhoods and feedback tolerance \cite{vidyasagar1985,hinrichsen1986,georgiou1990,horowitzsidi1972}. These ideas underlie modern $\Hinf$, coprime-factor, structured-singular-value, LMI, LPV, and IQC methods \cite{doyle1992feedback,zhou1996,green1995,dullerud2000,vinnicombe2001,petersen2014}.
+
+A parallel nonlinear and energy-based tradition treats robustness through storage functions, dissipativity, passivity, finite-gain stability, and invariant manifolds \cite{willems1972part1,willems1972part2,vanderschaft2000,utkin1977,young1999}. Disturbance-observer-based control estimates the discrepancy between a nominal model and the actual plant \cite{ohnishi1996,chen2000dob,chen2016overview,sariyildiz2020}; EID, D/UE, and ADRC construct related but non-equivalent aggregate disturbance representations \cite{she2008,she2011,gao2003,huang2014,kurkcu2022eid}. Recent developments in this broader recovery-and-invariance line include D/UE-assisted integral sliding-mode control with an explicit closed-loop analysis \cite{kurkcu2018ismc}, while structural tracking has been extended by necessary-and-sufficient conditions for complete stable inversion \cite{kurkcu2026algebraic}. These contributions are best understood alongside, rather than instead of, the classical limitations: estimation cannot create an unavailable control direction, and inversion cannot remove sensitivity to plant error.
+
+Modern systems also impose information, safety, and computational constraints. Quadratically invariant and system-level formulations make sensing, delay, locality, and closed-loop response structure part of synthesis \cite{rotkowitz2006qi,wang2019sls,anderson2019sls,matni2020robustsls}. Robust MPC introduces hard constraints and recursive feasibility, while stochastic, scenario, and distributionally robust variants use probability, samples, or ambiguity sets instead of one deterministic uncertainty set \cite{mayne2000,calafiore2006scenario,mesbah2016stochastic,esfahani2018wasserstein}. Direct data-driven control now includes explicit analyses of regularization, noisy input-output data, robust prediction, and output regulation \cite{dorfler2023bridging,vanwaarde2024noisyio,deutscher2024outputreg}. These extensions broaden what can be certified, but they also make the word ``robust'' less uniform.
+
+The literature is mature within individual paradigms but uneven across them. An $\Hinf$ design is judged by an induced-norm objective, a $\mu$ design by structured robust-stability and performance bounds, an estimator-assisted controller by residual reconstruction and recovery, a sliding-mode design by reachability and invariance, an inverse design by bounded feasibility, a distributed controller by performance under information constraints, and robust MPC by recursive feasibility or a probabilistic constraint statement. A distributional guarantee is not a deterministic worst-case guarantee, and a safety filter does not by itself establish nominal performance. Ranking these methods by one step response or RMS error therefore confounds distinct claims.
+
+This review uses the robustness mechanism and its associated certificate, rather than an author group or application platform, as the unit of analysis. It makes four contributions. First, centralized and distributed synthesis, estimation-assisted control, invariant and hybrid action, structural inversion and regulation, predictive control, data-driven methods, and implementation-aware analysis are examined through the same technical questions. Second, classical results are connected to recent developments without assigning equal evidentiary weight to a theorem, a tutorial, a numerical study, and an experiment. Third, five comparisons are developed in depth: $\Hinf$ versus $\mu$ under different uncertainty geometries; DOB versus EID, D/UE, and ADRC; deterministic versus chance-constrained and distributionally robust MPC; stable inversion versus output regulation; and quadratic-invariance versus system-level formulations. Fourth, a design and reporting procedure is derived that treats the implemented interconnection, rather than the synthesized controller alone, as the object to be verified.
+
+The remainder of the paper is organized as follows. Section II defines the comparative lens. Section III reviews sensitivity, dissipativity, uncertainty modeling, regulation, and inversion limits. Sections IV--VII discuss centralized and distributed synthesis, estimation-assisted control, and sliding or hybrid architectures. Section VIII treats stable inversion and output regulation. Sections IX and X examine predictive and data-driven control. Section XI addresses sampled-data, networked, reduced-order, and saturation-aware implementation. Section XII develops application-informed lessons, Section XIII gives comparative design guidance, and Section XIV identifies open problems before the conclusions in Section XV.
+
+\section{Review Scope and Comparative Framework}
+\subsection{Scope and Evidentiary Use}
+This paper is a structured narrative review intended to compare technical claims across robust-control traditions. It is not presented as a database-exhaustive systematic review or a bibliometric meta-analysis. The literature is used in four roles: foundational results that define limitations or certificates; method-defining analysis and synthesis papers; tutorials and monographs that consolidate design practice; and application studies that expose assumptions through high-fidelity or experimental evidence. A source can serve more than one role, but an experimental success is not treated as extending a theorem beyond its model class, and a theorem is not treated as evidence that the chosen uncertainty set faithfully represents hardware.
+
+This distinction matters because numerical and physical evidence answer different questions. Worst-case analysis identifies critical modeled directions but may inherit conservatism from scaling, gridding, or relaxation. Hardware experiments reveal sensing, actuation, sampling, friction, saturation, and switching effects, but only over the tested envelope. The review therefore gives greater weight to direct source-to-claim relationships than to citation counts and uses application papers where they test a specific assumption rather than as generic proof of robustness.
+
+\subsection{Objects of Robustness and the Comparative Lens}
+A useful distinction is among \emph{stability robustness}, \emph{performance robustness}, \emph{recovery robustness}, \emph{feasibility robustness}, and \emph{safety robustness}. Stability robustness asks whether every admissible interconnection is internally stable. Performance robustness additionally bounds a closed-loop map. Recovery robustness asks how closely nominal behavior is restored after uncertainty is inferred online. Feasibility robustness concerns state and input constraints, while safety robustness preserves a designated safe set. These properties can coexist, but none implies all of the others.
+
+Consider the generalized plant
+\begin{equation}
+\begin{aligned}
+\dot{x} &= A x + B_1 w + B_2 u,\\
+z &= C_1 x + D_{11}w + D_{12}u,\\
+y &= C_2 x + D_{21}w + D_{22}u,
+\end{aligned}
+\label{eq:generalizedplant}
+\end{equation}
+where $w$ collects disturbances, references, uncertainty channels, and noise; $z$ collects regulated errors and control variables; and $u=K(s)y$. Let
+\begin{equation}
+M(s)=\mathcal{F}_{\ell}\!\big(P(s),K(s)\big),\qquad
+T_{zw}(s,\Delta)=\mathcal{F}_{\ell}\!\big(M(s),\Delta(s)\big),
+\label{eq:lft}
+\end{equation}
+with the partitions chosen so that $\Delta$ closes the uncertainty channel. This nested LFT representation accommodates full-block dynamics, repeated real parameters, neglected modes, actuator variation, and scheduling error \cite{doyle1982,fan1991,packard1993}. Robust design becomes meaningful only after the admissible $\Delta$ and the map $w\mapsto z$ are declared.
+
+Every method is evaluated through the same four questions: Which uncertainty, disturbance, probability model, or data-consistency set is covered? Which closed-loop map, invariant set, feasibility condition, safety property, or tracking requirement is certified? What mathematical and empirical evidence supports the claim? Under what sampling, communication, saturation, switching, estimator-bandwidth, computational, and controller-order limits does it remain valid? These questions form the \emph{robustness contract} used throughout the paper.
+
+The contract prevents a common comparison error. An $\Hinf$ controller that minimizes a weighted induced norm, a feedback-linearizing controller with a smaller nominal transient, a disturbance estimator that restores a nominal response, and a safety filter that intervenes only near a constraint boundary optimize different objects. A valid comparison aligns the uncertainty description, bandwidth, control effort, constraints, and evidence before interpreting performance differences.
+
+\section{Foundations: Sensitivity, Dissipativity, Regulation, and Uncertainty}
+\subsection{Feedback Limitations and Dissipativity}
+For a nominal plant $G$ and controller $K$, define
+\begin{equation}
+S=(I+GK)^{-1},\qquad T=GK(I+GK)^{-1},\qquad S+T=I.
+\label{eq:ST}
+\end{equation}
+Small $S$ at low frequency supports tracking and disturbance rejection, whereas small $T$ at high frequency attenuates sensor noise and limits amplification of unmodeled dynamics. Because $S+T=I$, feedback reallocates amplification rather than eliminating it. The Bode integral and its generalizations make this ``waterbed'' effect explicit; unstable poles and nonminimum-phase zeros worsen the tradeoff \cite{bode1945,freudenberg1985,seron1997}. In MIMO systems, singular directions, scaling, and directional zeros make the same limitation more subtle \cite{skogestad2005}.
+
+Plant neighborhoods must also be meaningful under feedback. Coprime-factor descriptions support controller parameterizations that separate stabilization from performance shaping \cite{vidyasagar1985,green1995,dullerud2000}; stability radii measure the smallest admissible destabilizing perturbation \cite{hinrichsen1986}; and graph or gap metrics measure closeness in a feedback-relevant sense \cite{georgiou1990,vinnicombe2001}. Two models can therefore have similar open-loop fits and very different robust-stabilization properties.
+
+Dissipativity generalizes passivity and finite-gain reasoning through a storage function $V(x)\geq0$ and supply rate $q(u,y)$:
+\begin{equation}
+V(x(t_1))-V(x(t_0))\leq \int_{t_0}^{t_1}q(u(t),y(t))\,dt.
+\label{eq:dissipativity}
+\end{equation}
+The framework of \cite{willems1972part1,willems1972part2} recovers passivity and $L_2$-gain conditions from different quadratic supply rates. Nonlinear small-gain, Lyapunov, and passivity-based design extend induced-gain ideas beyond LTI systems \cite{jiang1994smallgain,vanderschaft2000,khalil2002}. Their advantage is structural: a physical interconnection need not be replaced immediately by an arbitrary full block. Their limitation is equally structural: dead zones, saturation, hysteresis, and amplitude-dependent resonances must actually lie in the certified operator class.
+
+\subsection{Uncertainty Descriptions and Robust Regulation}
+Unstructured additive or multiplicative models,
+\begin{equation}
+G=G_0+W_a\Delta,\qquad
+G=G_0(I+W_m\Delta),\qquad \norminf{\Delta}\leq1,
+\label{eq:unstructured}
+\end{equation}
+lead naturally to small-gain, coprime-factor, and mixed-sensitivity analysis. Their compactness comes at the cost of treating every direction in the norm ball as possible. Repeated real parameters and correlated dynamic blocks motivate $\mu$ analysis \cite{doyle1982,fan1991,packard1993}; polytopic and LPV descriptions motivate common or parameter-dependent Lyapunov inequalities and rate bounds \cite{shamma1991,wu1996,scherer2001,rugh2000}; and nonlinear or dynamic operators motivate dissipativity and IQC multipliers \cite{megretski1997,seiler2015}. Kharitonov's theorem is a classical illustration of the value of retaining structure: an infinite interval-polynomial family can be reduced to finitely many stability tests \cite{kharitonov1979}. At the opposite extreme, if $M$ is the transfer matrix seen by a full norm-bounded block, robust stability follows from
+\begin{equation}
+\norminf{M}<1,\qquad \norminf{\Delta}\leq1,
+\label{eq:smallgain}
+\end{equation}
+under the standard well-posedness assumptions.
+
+Lumped-disturbance and finite-data descriptions represent different uncertainty objects. DOB, D/UE, EID, and ADRC posit that some uncertainty can be reconstructed through a realizable signal channel, whereas data-driven methods work with systems or trajectories consistent with finite measurements \cite{chen2016overview,vanwaarde2020,vanwaarde2024noisyio}. Neither representation is automatically less conservative: the decisive issue is whether the assumed channel or consistency set contains the physical deviations relevant to the regulated output.
+
+The internal-model principle states that robust asymptotic regulation of a signal class requires the closed loop to contain an appropriate model of that class \cite{francis1976internal}. Nonlinear output-regulation theory links solvability to regulator equations, zero dynamics, and an internal model embedded in the controller \cite{byrnes1990regulation,huang2004output}. Integral augmentation is only the simplest instance; it can magnify noise, reduce phase margin, and interact adversely with nonminimum-phase structure. EID formulations sharpen the same issue by asking whether an exogenous effect can be reproduced through the control channel \cite{she2008,she2011}. For unmatched systems, existence and stable approximation are genuine system-theoretic questions rather than automatic consequences of adding integrators \cite{kurkcu2022eid}. Recent data-driven output-regulation results show that the internal-model question persists even when the plant and disturbance model are inferred from data \cite{deutscher2024outputreg}.
+
+\subsection{Nonminimum-Phase Structure and Inversion Limits}
+Nonminimum-phase zeros couple tracking, disturbance rejection, and command feasibility. Classical invertibility analysis established algebraic and geometric conditions for multivariable linear systems \cite{silverman1969,sain1969} and nonlinear extensions \cite{hirschorn1979}. Direct inversion of a right-half-plane zero produces an unstable inverse; feedback cannot cancel such a zero robustly, and aggressive tracking can demand large undershoot or control action. Stable-inversion methods instead construct bounded inverse trajectories, often using preview or noncausal components \cite{hunt1997,devasia1996,zou1999}; zero-phase-error tracking provides a related digital feedforward compromise \cite{tomizuka1987zpetc}.
+
+A useful separation is
+\begin{equation}
+\underbrace{\text{feasible bounded inversion}}_{\text{structural tracking layer}}
+\;+\;
+\underbrace{\text{robust feedback}}_{\text{uncertainty/rejection layer}}
+\;\neq\;
+\text{either layer alone}.
+\label{eq:separation}
+\end{equation}
+Stable inversion can generate a feasible nominal command, but feedback is still needed for model error and disturbances. Conversely, robust feedback cannot repeal a nonminimum-phase limitation. Complete algebraic stable-inversion conditions extend the feasibility question to nonminimum-phase, nonsquare, and singular systems \cite{kurkcu2026algebraic}; the resulting inverse still requires an uncertainty-aware residual loop.
+
+\section{Centralized Worst-Case and Structured Synthesis}
+\subsection{Frequency-Shaped Synthesis and Loop Recovery}
+The canonical mixed-sensitivity objective is
+\begin{equation}
+\min_{K\;\mathrm{stabilizing}}
+\left\|
+\begin{bmatrix}
+W_S S\\
+W_U KS\\
+W_T T
+\end{bmatrix}
+\right\|_{\infty},
+\label{eq:mixedsensitivity}
+\end{equation}
+where $W_S$, $W_U$, and $W_T$ encode tracking/disturbance-rejection targets, control limitations, and high-frequency robustness requirements. The induced $\Hinf$ norm yields a worst-case energy-gain interpretation and a dynamic-game interpretation in which control and disturbance act as opposing players \cite{basar1995}. State-space solutions transformed the problem from frequency-domain interpolation into Riccati- and Hamiltonian-based synthesis \cite{francis1987,glover1988,doyle1989}. Tutorial and monograph treatments emphasize generalized-plant construction, scaling, properness, and closed-loop verification rather than treating synthesis as a black-box Riccati call \cite{kwakernaak1993,zhou1996,green1995,dullerud2000,skogestad2005}.
+
+The strength of \eqref{eq:mixedsensitivity} is also its main vulnerability: weights become executable specifications. A low-frequency $W_S$ that demands aggressive regulation, a high-frequency $W_T$ that encodes model roll-off, and a control weight $W_U$ together define what the optimizer regards as important. Poor weights can yield a mathematically optimal but physically irrelevant design. Moreover, a small optimal value $\gamma$ is meaningful only for the selected channels and uncertainty normalization.
+
+Mixed-sensitivity synthesis remains a useful MIMO baseline because it exposes the selected performance channels and the cost of control explicitly. Comparative studies on a rotary inverted pendulum and an experimental gimbal \cite{gunes2020rip,ozcelik2023gimbal} illustrate a broader lesson: cancellation-based nonlinear control can be excellent when the model and relative-degree assumptions are accurate, whereas $\Hinf$ synthesis trades nominal cancellation for an explicit worst-case channel. The appropriate conclusion is not that either paradigm is categorically superior, but that their uncertainty models and failure modes differ.
+
+Loop shaping combines frequency-domain intuition with an $\Hinf$ robust-stabilization step. Normalized coprime-factor stabilization gives a precise uncertainty ball and an achievable robustness margin \cite{glover1989}; the Glover--McFarlane procedure then shapes a plant using pre- and post-compensators before maximizing that margin \cite{mcfarlane1992,vinnicombe2001}. Gap-metric analysis explains why this margin is connected to feedback-relevant plant neighborhoods \cite{georgiou1990}. This is often attractive in aerospace applications because desired low-frequency gain, crossover, roll-off, and directional decoupling can be inspected before synthesis.
+
+The fixed-wing flight-stabilizer study in \cite{akyurek2015stabilizer} is one application of this workflow: the multivariable inner loop is shaped before robust stabilization. The literature-wide lesson from coprime-factor design is that loop-shaping studies should report at least four artifacts: shaped singular values, the achieved stability margin, closed-loop sensitivity functions, and nonlinear or high-fidelity validation. Reporting only step responses omits the quantities that justify the method \cite{mcfarlane1992,vinnicombe2001}.
+
+Quantitative feedback theory (QFT) represents a parallel frequency-domain tradition. Rather than optimize one induced norm, QFT maps parametric plant templates into loop-shape bounds derived from prescribed time-domain tolerances \cite{horowitzsidi1972}. It is particularly transparent when uncertainty is low dimensional and frequency templates remain interpretable. Its limitations are the growth of templates and bounds for high-dimensional MIMO uncertainty and the absence of a single state-space synthesis certificate comparable to standard $\Hinf$ formulations. QFT, gap/coprime methods, and mixed sensitivity should therefore be viewed as different ways of connecting plant neighborhoods to frequency-domain specifications, not as interchangeable algorithms.
+
+
+
+The linear-quadratic-Gaussian controller combines an LQR state-feedback gain with a Kalman filter. The separation principle guarantees nominal closed-loop stability under standard assumptions, but the multivariable robustness of the resulting compensator can be poor. Doyle's counterexample and the early margin analyses made clear that attractive optimal-control structure does not automatically imply useful gain and phase margins \cite{doyle1978,safonov1977}.
+
+Loop-transfer recovery (LTR) modifies the regulator or estimator design so that the output-feedback loop approaches a target full-state loop. The procedure connects stochastic state-space design with classical loop-shape requirements \cite{doyle1981,stein1987}. In a common estimator-side formulation, process-noise intensity is increased along selected input directions so that the Kalman filter gain grows and the return ratio recovers the target over a frequency range. Recovery is limited by nonminimum-phase zeros, relative degree, noise, and unmodeled high-frequency dynamics.
+
+The contemporary value of LQG/LTR lies less in claiming universal robustness than in providing a transparent observer-based baseline with an inspectable target loop. The BLDC position-control study in \cite{kurkcu2015bldc} combines system identification, LQG/LTR design, and real-time validation, illustrating how nominal modeling, loop recovery, and implementation can be evaluated as one chain rather than as isolated steps.
+
+LQG/LTR remains attractive when a state-space model, stochastic noise description, and target loop shape are available, especially when a Kalman-filter state estimate is needed regardless of the control law. Its limitations should be stated plainly. First, loop recovery is approximate and frequency dependent. Second, process/measurement covariance matrices are often used as tuning variables rather than literal statistics. Third, saturation and nonlinear friction can invalidate linear stochastic assumptions. Fourth, uncertainty is not represented as explicitly as in $\mu$-synthesis or robust MPC.
+
+A useful contemporary role for LQG/LTR is therefore as a transparent baseline and an observer-centered architecture. Estimator-assisted robust control can be seen as extending this philosophy: instead of recovering only a target return ratio, additional states or signals are estimated to recover nominal performance under structured mismatch.
+
+\subsection{Structured Uncertainty: When \texorpdfstring{$\mu$}{mu} Adds Information}
+For a structured uncertainty set $\bm{\Delta}$, the structured singular value is
+\begin{equation}
+\mu_{\bm{\Delta}}(M)=
+\frac{1}{\min\{\svmax(\Delta):\Delta\in\bm{\Delta},\ \det(I-M\Delta)=0\}},
+\label{eq:mu}
+\end{equation}
+with $\mu=0$ if no destabilizing $\Delta$ exists. Robust stability is associated with $\sup_{\omega}\mu_{\bm{\Delta}}(M(\jomega))<1$ after appropriate normalization. The framework retains repeated real parameters and dynamic blocks that full-block $\Hinf$ analysis would discard \cite{doyle1982,packard1993,fan1991}. Practical synthesis typically uses $D$--$K$ iteration, alternating between frequency-dependent scaling and controller synthesis. It is powerful but nonconvex, can produce high-order controllers, and requires careful validation of upper/lower $\mu$ bounds.
+
+Structured uncertainty is most valuable when repeated parameters and physical correlations materially affect the robustness conclusion \cite{doyle1982,fan1991,packard1993}. The thermoelectric-cooler design in \cite{kurkcu2018tec} provides an application example: current, load, and operating temperature alter the thermal dynamics in structured ways that a single nominal model can conceal. The transferable principle is to use $\mu$-synthesis when preserving those directions changes the predicted margin; if all uncertainty is ultimately collapsed into one arbitrary full block, the additional synthesis complexity may not be justified.
+
+The distinction from mixed-sensitivity $\Hinf$ synthesis is therefore not that one is ``more robust.'' A full-block $\Hinf$ condition is exact for the normalized unstructured ball it declares, whereas $\mu$ asks whether the same interconnection remains robust for a smaller but structured set. If the structure is physically credible, $\mu$ can expose benign correlations or critical repeated parameters that a full block obscures. If the structure is speculative, the sharper-looking result may be less defensible than a carefully weighted full-block model. The comparison must consequently report both the uncertainty geometry and the gap between computed upper and lower $\mu$ bounds, not only the final controller response \cite{doyle1982,fan1991,packard1993,zhou1996}.
+
+\subsection{Convex, Parameter-Varying, and Fixed-Order Synthesis}
+Under the usual stabilizability, detectability, and well-posedness assumptions, the bounded-real lemma converts an induced-norm condition into a matrix inequality. For a minimal stable realization $(A,B,C,D)$, one common normalization certifies a strict $\Hinf$ bound through the existence of $X=X^{\mathsf T}>0$ satisfying an LMI of the form
+\begin{equation}
+\begin{bmatrix}
+A^{\mathsf T}X+XA & XB & C^{\mathsf T}\\
+B^{\mathsf T}X & -\gamma I & D^{\mathsf T}\\
+C & D & -\gamma I
+\end{bmatrix}<0.
+\label{eq:brl}
+\end{equation}
+Equivalent statements are often written with $-\gamma^2 I$ after a different scaling of the supply rate; the convention must be matched to the generalized plant rather than copied mechanically.
+LMI formulations created a common computational language for robust control, filtering, regional pole placement, and multiobjective design \cite{boyd1994,gahinet1994}. The generalized Kalman--Yakubovich--Popov viewpoint further connects frequency-domain inequalities to state-space certificates over specified frequency ranges \cite{rantzer1996kyp}. Pole-region constraints can be imposed jointly with $\Hinf$ objectives \cite{chilali1996}, and multiobjective output-feedback formulations reveal where common Lyapunov variables or change-of-variable restrictions enter the problem \cite{scherer1997}. Gain-scheduled and LPV $\Hinf$ control extends the idea to measurable parameter variation \cite{apkarian1995,shamma1991,wu1996}. Frozen-parameter certificates must be separated from guarantees for parameter transitions and scheduling-rate variation. Convexity and conservatism depend on controller, multiplier, rate-bound, and Lyapunov parameterizations \cite{scherer2001,rugh2000}.
+
+LMIs are not synonymous with nonconservative synthesis. Conservatism may enter through a common Lyapunov function, relaxation, gridding, or fixed controller structure. Conversely, fixed-order $\Hinf$ design can be attacked directly as a nonsmooth, nonconvex optimization problem \cite{apkarian2006}. Such methods are valuable when implementation order is a first-class constraint, but local optimality and initialization must be reported.
+
+\subsection{Dissipativity, IQCs, and Nonlinear Gain Certificates}
+IQCs model uncertain or nonlinear operators through quadratic inequalities on their input-output signals. If a bounded causal operator $\Delta$ satisfies a multiplier-defined IQC and the nominal interconnection satisfies a complementary frequency-domain inequality, robust stability follows under technical conditions \cite{megretski1997}. Dissipation-inequality formulations make the connection to storage functions and finite-dimensional certificates explicit \cite{seiler2015}. IQCs unify small gain, passivity, sector bounds, rate limits, and dynamic uncertainty, making them attractive for actuator nonlinearities, learning components, and hybrid augmentations.
+
+Their practical bottleneck is multiplier selection. A rich multiplier family can reduce conservatism but enlarges the computation and may obscure physical interpretation. Describing-function analysis lies outside a formal IQC certificate, yet it can reveal amplitude-dependent dynamics that a single linear FRF cannot represent. The nonlinear series-elastic-actuator study in \cite{hirao2023sea} illustrates this diagnostic role. A promising direction is to convert experimentally informed nonlinear frequency descriptions into validated multiplier or structured-uncertainty sets.
+
+The linear generalized-plant framework remains the dominant synthesis language, but nonlinear robustness can be expressed through finite-gain, dissipativity, and passivity inequalities. The nonlinear $L_2$-gain objective seeks a storage function satisfying
+\begin{equation}
+\dot V(x)\leq \gamma^2\lVert w\rVert^2-\lVert z\rVert^2,
+\label{eq:nonlinearL2}
+\end{equation}
+which bounds the induced energy gain when the required regularity and detectability conditions hold \cite{vanderschaft2000,jiang1994smallgain}. Passivity-based design exploits physical interconnection structure rather than treating every nonlinear term as an adversarial full block \cite{vanderschaft2000}. IQCs extend this viewpoint to uncertain dynamic operators through multipliers \cite{megretski1997,seiler2015}. These approaches can be less conservative than global linearization, but computational tractability depends on the storage-function and multiplier parameterizations. Unlike a single $\Hinf$ weight, an IQC multiplier can encode phase, rate, sector, or repeated-operator information. The price is a second modeling layer: conservatism can arise from the chosen multiplier basis even when the underlying operator description is appropriate. A convincing study should therefore separate conservatism due to the physical uncertainty set, the analysis multiplier, and the controller parameterization.
+
+\section{Decentralized, Distributed, and System-Level Robust Synthesis}
+\subsection{Information Structure, Convexity, and Locality}
+In large-scale systems, the controller is constrained not only by plant uncertainty but also by who can measure and communicate with whom. A sparsity or delay pattern imposed directly on the controller generally makes optimal synthesis nonconvex. Quadratic invariance identifies an important class of information structures for which the Youla-parameterized constraint remains convex \cite{rotkowitz2006qi,lessard2016convexity}. When the condition fails, a decentralized design may still be possible, but convex centralized formulas cannot be used without relaxation or redesign of the communication architecture.
+
+This changes the robustness contract. The admissible controller set must include communication delays, locality, and failure modes rather than treating them as afterthoughts. Under quadratic invariance, structured synthesis can retain convexity while respecting a compatible sensing or communication pattern \cite{rotkowitz2006qi,lessard2016convexity}. The result is not merely a lower-bandwidth centralized controller; the information pattern itself becomes part of the feasible controller set.
+
+Spatially invariant formulations use translation structure to diagonalize large interconnections and reveal how localized disturbances propagate \cite{bamieh2002distributed}. The reduction in complexity comes from symmetry and spatial decay, not from decentralization alone. Consequently, a controller derived for a homogeneous lattice may transfer poorly to boundaries, heterogeneous subsystems, or sparse long-range couplings unless those departures are included in the plant family.
+
+Information structure and robustness are distinct requirements. Quadratic invariance establishes when a structured synthesis problem is convex; it does not by itself bound plant-model error or communication faults. Conversely, a centralized robust controller may have excellent margins yet be unrealizable under sensing and delay constraints. A distributed design should therefore report both the structured optimality gap and the robustness margin of the realized interconnection.
+
+A useful distinction is that quadratic invariance and system-level synthesis solve different structural problems. Quadratic invariance identifies when a controller-structure constraint remains convex after a Youla transformation; SLS instead parameterizes achievable closed-loop responses and places locality, delay, or norm constraints on those responses. QI is a convexity condition on an information architecture, whereas SLS is a response-domain design language. Neither by itself certifies robustness to plant or communication uncertainty; those uncertainties must be added to the synthesis problem.
+
+\subsection{System-Level Synthesis and Robust Extensions}
+System-level synthesis parameterizes achievable closed-loop responses rather than controller matrices. For state feedback, responses from disturbances to states and inputs satisfy affine constraints such as
+\begin{equation}
+(zI-A)\Phi_x-B\Phi_u=I,
+\label{eq:sls}
+\end{equation}
+with stability, locality, delay, and norm constraints imposed directly on $(\Phi_x,\Phi_u)$ \cite{wang2019sls,anderson2019sls}. This representation is attractive for robust distributed systems because locality and implementation architecture become explicit optimization variables. It also supports scalable approximations when closed-loop responses decay spatially.
+
+The principal cautions are model dependence, implementation realization, and communication uncertainty. Locality constraints may be conservative; truncation of responses changes the achieved guarantee; and the distributed realization can fail if delays, packet losses, or subsystem models differ from those assumed. System-level formulations therefore complement, rather than replace, sampled-data and networked-control analysis.
+
+For uncertain plants, robust SLS bounds mismatch in the affine response equations and constrains the resulting closed-loop maps. Robust-performance guarantees can be expressed directly on the synthesized responses \cite{matni2020robustsls}, while recent work incorporates distributional uncertainty into the response parameterization \cite{micheli2024drsls}. The conceptual advantage is compositional: performance, locality, actuator use, and selected uncertainty channels are stated on the responses themselves. The limitation is that finite impulse-response truncation, locality constraints, and scalable relaxations certify a restricted response class. Reported scalability should therefore separate solver complexity, communication complexity, truncation error, and loss of achievable performance.
+
+\section{Estimation-Assisted and Adaptive Robust Control}
+\subsection{Disturbance-Observer Recovery}
+Disturbance-observer-based methods begin from a pragmatic observation: loads, friction, coupling, parameter errors, and neglected dynamics can often be represented by a smaller number of aggregate channels over the control bandwidth. If those channels are estimated accurately, the baseline controller can be designed closer to the nominal plant. This interpretation underlies classical motion-control DOBs \cite{ohnishi1996}, experimental feedforward--observer designs for precision positioning \cite{kempf1999positioning}, nonlinear disturbance observers for robotic dynamics \cite{chen2000dob}, and the broader analyses consolidated in \cite{chen2016overview,sariyildiz2020}.
+
+For a nominal SISO model $G_n(s)$, a basic disturbance observer uses a stable low-pass filter $Q(s)$ and an approximate inverse:
+\begin{equation}
+\hat d(s)=Q(s)\left[G_n^{-1}(s)y(s)-u(s)\right],
+\qquad u=u_0-\hat d.
+\label{eq:dob}
+\end{equation}
+In the idealized frequency region where $Q\approx 1$ and $G_n^{-1}G\approx 1$, the equivalent disturbance is compensated. Outside that region, $Q$ rolls off to preserve properness and reduce noise amplification. Design guidance therefore centers on inverse realizability, robust stability of the inner loop, the $Q$-filter bandwidth, and the separation between modeled and unmodeled dynamics \cite{sariyildiz2015,shim2016}.
+
+This architecture should not be described as ``model free.'' It relies on a nominal model, an invertible or approximately invertible channel, and a frequency range over which the aggregate uncertainty is reconstructible. Its advantage is a redistribution of design burden: instead of selecting one fixed high-gain feedback controller to dominate all uncertainties, the estimator attempts to reduce the uncertainty seen by the baseline loop. The disadvantage is that estimator error becomes a new dynamic uncertainty channel.
+
+\subsection{D/UE, EID, and ADRC: Related but Non-Equivalent Objects}
+Disturbance/uncertainty estimation is one branch of the broader nominal-performance-recovery family surveyed for DOB architectures \cite{chen2016overview,shim2016}. Its distinguishing objective is to represent not only exogenous loads but also parameter error, coupling, and neglected dynamics through an aggregate estimated signal. In the nonminimum-phase design of \cite{kurkcu2018nonminimum}, the estimator, main controller, and observer are analyzed as a coupled robust-control problem. This is important because direct plant inversion, common in elementary DOB diagrams, is structurally problematic for nonminimum-phase systems. The result should therefore be interpreted as an extension of recovery-based control beyond the minimum-phase motion-control setting.
+
+A generic state-space decomposition is
+\begin{equation}
+\dot{x}=A_nx+B_nu+E d + \phi(x,u,t),
+\label{eq:uncertainplant}
+\end{equation}
+where $A_n,B_n$ are nominal, $d$ is an exogenous disturbance, and $\phi$ collects parameter error, nonlinearities, and coupling. A D/UE constructs a signal $\hat{\eta}$ intended to represent the closed-loop effect of $Ed+\phi$. The compensated input may be written
+\begin{equation}
+u=u_c-\Gamma\hat{\eta},
+\label{eq:duecomp}
+\end{equation}
+with $\Gamma$ selected according to input geometry and the estimator realization. Robustness is then governed by the residual $\tilde{\eta}=\eta-\hat{\eta}$ and by the interaction of estimator and controller bandwidths.
+
+Adaptation changes the same robustness allocation by moving part of the recurring mismatch into an online nominal model. The adaptive D/UE architecture in \cite{bayrak2022adaptive} advances this idea by updating the nominal description online. The underlying motivation is compelling: if model mismatch drifts with operation, a fixed estimator is forced to treat repeatable parameter variation as disturbance forever. Adaptation can move some of that variation into the nominal model, leaving a smaller residual to the robust compensator. Yet adaptation creates a two-time-scale problem. A model update that is too slow offers little benefit; one that is too fast can chase noise, interact with the controller, or violate assumptions used in the robust-stability proof. Robust adaptive control theory has long emphasized projection, normalization, excitation, and leakage mechanisms for this reason \cite{sastry1989,ioannou1996}. Machine-learning-assisted updates should be held to the same standard: the admissible parameter set, update law, excitation condition, and closed-loop effect of identification error must be explicit.
+
+The EID approach constructs an input-channel signal whose effect on a selected output matches that of the actual disturbance. In its simplest matched form, suppose
+\begin{equation}
+\dot{x}=Ax+Bu+Ew,\qquad y=Cx.
+\label{eq:eidplant}
+\end{equation}
+An equivalent input $d_e$ would satisfy, in an input-output sense,
+\begin{equation}
+C(sI-A)^{-1}B\,d_e
+=
+C(sI-A)^{-1}E\,w.
+\label{eq:eiddefinition}
+\end{equation}
+When such a stable causal mapping exists, compensation can be applied through $B$. The EID literature develops observer-based implementations and precision-motion applications \cite{she2008,she2011}.
+
+For unmatched disturbances, $Ew$ does not lie in the range of $B$ at the state-equation level. Output equivalence may still be possible, but it becomes a system-theoretic existence problem involving zeros, relative degrees, disturbance directions, and the regulated output. The contribution of \cite{kurkcu2022eid} is therefore best interpreted as a clarification of when EID and multiple integral augmentation can be constructed through $\Hinf$ synthesis for unmatched systems. This matters because ``lumping'' an unmatched disturbance into an input-equivalent signal without checking existence can conceal unstable inversion or noncausal behavior.
+
+The main design implication is that disturbance matching is not binary. Three levels should be distinguished:
+\begin{enumerate}[leftmargin=*,label=(\alph*)]
+\item \emph{state matching}: $E=B\Gamma$ for some $\Gamma$;
+\item \emph{output equivalence}: the disturbance-to-output map can be reproduced through the control input;
+\item \emph{approximate weighted equivalence}: a stable causal filter minimizes the mismatch over a performance band.
+\end{enumerate}
+The third level is naturally compatible with $\Hinf$ approximation and is often the physically relevant one.
+
+ADRC augments the plant with a generalized disturbance state and estimates it using an extended-state observer. Bandwidth parameterization supplies a practical tuning language for the observer and feedback loops \cite{gao2003}, while later analyses clarify the assumptions behind total-disturbance estimation and closed-loop robustness \cite{han2009,huang2014,guo2016}. In a canonical second-order form,
+\begin{equation}
+\ddot y=b_0u+f(y,\dot y,u,t),
+\label{eq:adrcplant}
+\end{equation}
+where $f$ includes unknown dynamics and disturbances. Defining $x_3=f$ converts uncertainty into an augmented state, after which $u=(v-\hat{x}_3)/b_0$ is used to recover a nominal chain of integrators. The appeal is clear: detailed modeling is replaced by an assumption that the total disturbance and a finite number of its derivatives are bounded or estimable.
+
+The same caveat recurs: the total-disturbance concept is an input-channel construct. Relative degree, gain sign, unmodeled zeros, sensor noise, and actuator dynamics determine whether the extended-state observer can be made sufficiently fast. Accordingly, ADRC, DOB, EID, and D/UE should not be conflated, but they can be compared through the same questions: What quantity is estimated? Through which channel is it compensated? What makes the estimator error bounded? What bandwidth is required? Which uncertainty remains outside the estimated channel?
+
+The distinctions are substantive. A classical DOB uses a nominal inverse and a $Q$ filter to estimate an input-equivalent discrepancy; EID asks whether an output-equivalent input exists for a selected disturbance-output map; D/UE aggregates disturbance, uncertainty, and coupling inside a coupled observer/controller analysis; ADRC augments the plant with a generalized disturbance state under relative-degree and regularity assumptions. None of these representations is uniformly less conservative. A DOB can be precise over a validated inversion band, EID can address output equivalence without state matching, D/UE can embed model mismatch explicitly, and ADRC can reduce modeling detail. Each fails differently when zeros, directions, noise, derivatives, or actuator limits violate its construction \cite{chen2016overview,she2011,huang2014,kurkcu2018nonminimum,kurkcu2022eid}.
+
+\subsection{Bandwidth, Adaptation, and Compensability}
+A high estimator bandwidth improves rejection of rapidly varying disturbances but amplifies measurement noise and increases sensitivity to neglected high-frequency dynamics. Formal DOB robustness analyses make clear that nominal inversion, filter order, and plant/model mismatch are coupled rather than independently tunable \cite{sariyildiz2015}. This tradeoff is analogous to sensitivity shaping, not an escape from it. A simplified complementary relationship often appears in the inner estimation loop:
+\begin{equation}
+T_d(s)\approx 1-Q(s),\qquad T_n(s)\approx Q(s)G_n^{-1}(s),
+\label{eq:qtradeoff}
+\end{equation}
+where $T_d$ is a disturbance residual and $T_n$ is a noise-to-estimate map. Thus, $Q$ reallocates amplification across frequency just as $S$ and $T$ do in the outer loop. Robust estimator design should report both residual-disturbance and noise/control-effort channels.
+
+The autopilot design based on a disturbance/uncertainty/coupling estimator in \cite{kurkcu2019autopilot} provides an important MIMO interpretation. Cross-axis coupling is not treated as a nuisance to be ignored after decoupled-loop design; it is included in the aggregate estimated effect. This can simplify baseline control, but only if the estimator captures the relevant directions and the actuator authority is sufficient to counter them. Directional singular-value analysis is therefore as important for MIMO estimators as for $\Hinf$ controllers. When the estimate is used inside a safety layer, observer error must enter the barrier or invariant-set margin explicitly rather than be treated as negligible; recent ESO--CBF constructions make this coupling visible \cite{chen2023robustcbf}.
+
+\section{Sliding-Mode, Integral Sliding, and Hybrid Robust Architectures}
+\subsection{Sliding-Mode Invariance and Estimator Assistance}
+Sliding-mode control designs a manifold $s(x)=0$ and a discontinuous or high-gain control law that drives trajectories to that manifold; its nonlinear stability analysis is typically expressed through Lyapunov arguments and regularity assumptions systematized in monograph and nonlinear-control treatments \cite{edwards1998,khalil2002}. For
+\begin{equation}
+\dot{x}=f(x,t)+g(x,t)u+p(x,t)d,
+\label{eq:smcplant}
+\end{equation}
+matched uncertainty satisfies $p(x,t)d\in\mathrm{im}\,g(x,t)$. A reaching law such as
+\begin{equation}
+\dot{s}=-k\,\mathrm{sgn}(s)
+\label{eq:reachinglaw}
+\end{equation}
+can establish finite-time reachability when $k$ dominates the matched uncertainty bound. On the manifold, the equivalent dynamics can be invariant to that uncertainty \cite{utkin1977,young1999}. Reaching-law formulations, boundary layers, and discrete implementations seek to make this principle implementable \cite{young1999}.
+
+The ideal discontinuity is incompatible with finite actuator bandwidth and sampled computation. Chattering can excite neglected modes, heat actuators, and corrupt measurements. The concepts of sliding order and sliding accuracy formalize higher-order behavior \cite{levant1993}; exact sliding-mode differentiators provide finite-time derivative estimates under bounded higher derivatives \cite{levant2003}; and second-order algorithms can reduce direct switching in the plant input \cite{levant2003,shtessel2014}. These developments underpin later higher-order sliding-mode architectures \cite{levant2003,shtessel2014}. Nevertheless, practical performance still depends on noise, sampling, rate limits, and the regularity assumptions on uncertainty.
+
+Integral sliding mode removes the classical reaching phase by choosing an integral manifold that is satisfied at the initial time. For unmatched perturbations, manifold geometry and reduced-order dynamics must be designed explicitly; invariance cannot be inferred from matched-input formulas alone \cite{castanos2006}. A representative surface is
+\begin{equation}
+ s(t)=Gx(t)-Gx(0)-\int_{0}^{t}G\big(Ax(\tau)+Bu_0(\tau)\big)d\tau,
+\label{eq:integralsurface}
+\end{equation}
+where $u_0$ is a nominal control. With $s(0)=0$, matched uncertainty can be rejected from the outset, subject to implementation and model assumptions.
+
+The D/UE-based integral sliding-mode controller in \cite{kurkcu2018ismc} combines two robustness mechanisms: the estimator reduces the disturbance/uncertainty presented to the discontinuous term, while integral sliding supplies invariance and removes a reaching interval. This hybridization can lower switching gain, reducing chattering and control effort. The critical design issue is circular dependence: estimator accuracy may depend on closed-loop trajectories, while the sliding action changes those trajectories. A sound analysis must therefore include the estimator and sliding dynamics in one stability argument rather than invoking their nominal properties separately.
+
+Estimator-assisted integral sliding mode should not be interpreted as two independent robustness guarantees placed in cascade. The estimator can reduce the switching gain required to dominate the residual, while the integral manifold removes a nominal reaching phase; neither property survives automatically if the estimator residual is unmatched or the sampled actuator cannot realize the discontinuous command. The 2018 TAC design in \cite{kurkcu2018ismc} is significant precisely because the coupled architecture, rather than an ideal sliding block alone, is analyzed.
+
+The reported precision-gimbal validation in \cite{kurkcu2018ismc} is especially relevant because gimbals expose friction, coupling, quantization, flexible modes, and rate limits. Such experiments provide information that simulation with smooth bounded disturbances cannot. Still, a complete robustness report should include switching frequency or boundary-layer thickness, actuator current/voltage, sensor-noise sensitivity, and performance across payload or inertia variation.
+
+\subsection{Switching, Fault Recovery, and Robust Adaptation}
+Switching is another form of hybrid robustness. It may respond to operating regions, flight phases, failure modes, or controller-validity domains. The broader fault-tolerant-control literature distinguishes passive robustness from active diagnosis and reconfiguration and emphasizes that detection delay and false decisions are themselves closed-loop uncertainties \cite{zhang2008fault}. The switching MIMO munition autopilot in \cite{albayrak2022switching} reflects a practical challenge: the plant dynamics can change sufficiently that one fixed linear model and controller are inadequate over the full envelope. Switching among robust controllers can reduce conservatism relative to one global design.
+
+However, stable modes do not guarantee a stable switched system. Let $K_{\sigma(t)}$ denote the active controller. Guarantees may require a common Lyapunov function, multiple Lyapunov functions with dwell-time conditions, hysteresis, bumpless transfer, or explicit transition analysis. In addition, actuator states and estimator states must be transferred consistently at switching instants. These issues become more acute in fault-recovery control. The fixed-wing control-loss recovery study in \cite{akyurek2016loss} highlights the need to reconfigure control objectives and available effectors after a loss event. The robust-control question is not only whether the post-fault controller stabilizes a reduced plant, but also whether the detection, transition, and transient actuator allocation remain safe.
+
+Hybrid robustness therefore has two uncertainty layers: continuous plant uncertainty inside each mode and discrete uncertainty in transition timing or mode identification. Applying an $\Hinf$ or $\mu$ design independently to each mode addresses only the first layer.
+Mode-wise stability is not a hybrid-system certificate. Multiple-Lyapunov-function methods quantify how storage may change at switches \cite{branicky1998multiple}; dwell-time and constrained-switching theory provide conditions under which stable or stabilizable modes yield a stable switched interconnection \cite{hespanha1999dwell,liberzon2003switching}; and hybrid inclusions make solution concepts, perturbation robustness, and state resets explicit \cite{shorten2007switched}. These results are directly relevant to controller banks, fault accommodation, gain scheduling, and estimator resets. A convincing design must specify the switching signal, transition logic, controller/observer state map, and admissible transient input, not only the stability of each frozen controller.
+
+
+Adaptive control occupies a related but distinct position: it modifies the nominal model or control parameters online rather than estimating only an additive disturbance. Classical counterexamples show that nominally convergent adaptive laws can lose robustness in the presence of unmodeled high-frequency dynamics \cite{rohrs1985}. Projection, leakage, normalization, dead zones, and persistent-excitation conditions were developed to bound this interaction \cite{sastry1989,ioannou1996}. The $L_1$ adaptive architecture adds an explicit low-pass filter between rapid parameter adaptation and the plant input so that adaptation rate and control bandwidth can be separated in the analysis \cite{cao2008}. This principle is directly relevant to adaptive D/UE and learning-assisted robust control: a rapidly updated model is useful only if its control effect remains inside a certified bandwidth and parameter set.
+
+\section{Stable Inversion, Output Regulation, and Structural Feedforward}
+\subsection{Stable Inversion and Feedforward Under Uncertainty}
+For a desired output $y_d$, feedforward inversion asks for an input $u_{ff}$ satisfying
+\begin{equation}
+G(s)u_{ff}(s)=y_d(s).
+\label{eq:inverse}
+\end{equation}
+Classical multivariable results distinguish algebraic input-output invertibility from the existence of a proper, causal, and internally stable inverse \cite{silverman1969,sain1969}; nonlinear geometric extensions identify analogous rank and structure conditions \cite{hirschorn1979}. Nonminimum-phase zeros are decisive because exact causal cancellation creates unstable internal dynamics. They also impose feedback limitations and command-dependent undershoot or input growth \cite{freudenberg1985}.
+
+Stable inversion replaces unstable causal cancellation by a bounded trajectory construction, often using preview or noncausal components \cite{hunt1997,devasia1996,zou1999}. Zero-phase-error tracking represents an influential discrete-time feedforward realization for nonminimum-phase systems: unstable zeros are handled through time reversal rather than causal cancellation \cite{tomizuka1987zpetc}. These methods demonstrate that preview and boundary conditions are resources, not implementation details.
+
+An inverse computed from a nominal model can amplify uncertainty in precisely the frequency and directional ranges where the plant is least reliable. The question is therefore not simply whether an inverse exists, but whether inversion improves the closed loop after plant uncertainty and feedback are included. Because stable inversion is normally computed from a nominal model, its benefit must be evaluated jointly with the reference spectrum, input demand, model error, and the residual feedback sensitivity \cite{devasia1996,zhou1996}. This discourages both extremes: abandoning feedforward merely because a plant is uncertain, and applying aggressive inversion without weighting the uncertain directions.
+
+A generic stable approximate-inversion problem is
+\begin{equation}
+\min_{Q\in\mathcal{RH}_{\infty}}
+\left\|
+\begin{bmatrix}
+W_e(I-GQ)\\
+W_u Q
+\end{bmatrix}
+\right\|_{\infty},
+\label{eq:hinfinverse}
+\end{equation}
+where $Q$ is a stable feedforward operator. The weights specify where inversion error is tolerated and how input magnitude or bandwidth is penalized. The formulation cannot remove a fundamental zero, but it can distribute the unavoidable error in a controlled way.
+
+\subsection{Output Regulation and Complete Algebraic Inversion}
+Stable inversion concerns a prescribed trajectory; output regulation concerns asymptotic tracking and rejection for a signal generator. Robust servomechanism and output-regulation theory relates solvability to regulator equations, zero dynamics, internal models, and---when limits are explicit---admissible steady-state inputs \cite{davison1976servo,byrnes1990regulation,saberi2000regulation,huang2004output}. Robust regulation therefore adds a structural layer to sensitivity shaping: the controller must reproduce the exogenous signal class, while the remaining feedback must stabilize the zero dynamics and tolerate plant variation.
+
+This distinction is useful when interpreting multiple integral augmentation. Integrators represent a particular exosystem, but they do not establish that the plant can realize the required steady-state input or that the augmented loop preserves robust performance. For unmatched systems, equivalent-input representations and integral augmentation require explicit existence and synthesis conditions \cite{kurkcu2022eid}.
+
+Within this broader literature, the algebraic-control result in \cite{kurkcu2026algebraic} gives necessary and sufficient conditions for complete stable inversion and treats nonminimum-phase, nonsquare, and singular systems in a common framework. Its $\Hinf$ approximation links structural feasibility to weighted tracking error and input use. The contribution is best interpreted as an extension of bounded-trajectory and preview-based inversion, not as a substitute for robust feedback.
+
+A two-degree-of-freedom architecture follows naturally:
+\begin{enumerate}[leftmargin=*,label=(\roman*)]
+\item use algebraic or weighted stable inversion to generate a feasible nominal command;
+\item use robust feedback to shape sensitivity and stabilize uncertain residual dynamics;
+\item estimate residual disturbance only in channels where compensation is realizable; and
+\item enforce preview, amplitude, and rate constraints through command shaping or predictive optimization.
+\end{enumerate}
+The nonminimum-phase D/UE design in \cite{kurkcu2018nonminimum} addresses the residual-feedback problem without assuming a stable exact inverse. A remaining open problem is a single certificate that includes inverse approximation, estimator error, plant uncertainty, and saturation.
+
+\section{Robust, Stochastic, and Safety-Filtered Predictive Control}
+
+\subsection{Deterministic Robust MPC}
+For the uncertain discrete-time system
+\begin{equation}
+x_{k+1}=Ax_k+Bu_k+Ew_k,\qquad w_k\in\mathcal{W},
+\label{eq:mpcplant}
+\end{equation}
+a min--max controller optimizes a worst-case finite-horizon objective,
+\begin{equation}
+\min_{\bm{u}}
+\max_{\bm{w}\in\mathcal{W}^{N}}
+\sum_{i=0}^{N-1}\ell(x_{k+i},u_{k+i})+V_f(x_{k+N}),
+\label{eq:minmaxmpc}
+\end{equation}
+subject to the dynamics and constraints. Recursive feasibility and stability are obtained through terminal ingredients, robust invariant sets, and a causal policy class \cite{mayne2000,langson2004,mayne2005,goulart2006,rawlings2017}. Tube MPC separates a nominal trajectory from an ancillary feedback law that confines the deviation to an invariant tube \cite{langson2004,mayne2005}; affine-disturbance-feedback formulations optimize a restricted causal policy rather than one open-loop sequence \cite{goulart2006}. Industrial experience adds a less formal but important qualification: estimator maintenance, move suppression, constraint prioritization, and plant-model upkeep remain part of the implemented controller rather than peripheral commissioning details \cite{qin2003industrialmpc}.
+
+The deterministic contract is unambiguous: all declared constraints must hold for every disturbance sequence in the selected set. This is appropriate when violations are unacceptable and the set has a physical interpretation. It becomes conservative when $\mathcal W$ combines rare extremes that cannot occur jointly, or when the set is inflated to compensate for poor statistical information. Conservatism is therefore not an intrinsic defect of robust MPC alone; it may indicate that the uncertainty object is too coarse. System-level tube formulations provide a modern way to optimize both nominal behavior and the localized response to uncertainty, reducing some of the conservatism of fixed ancillary tubes while retaining a deterministic set-wise certificate \cite{leeman2024fastsls,sieber2025sltmpc}.
+
+\subsection{Stochastic, Scenario, and Distributionally Robust MPC}
+Stochastic MPC replaces a set-wise requirement with a probability statement, for example
+\begin{equation}
+\Pr_{\mathbb P}\!\left\{g(x_k,u_k,w_k)\leq 0\right\}\geq 1-\epsilon .
+\label{eq:chance}
+\end{equation}
+Its certificate depends on a probability law $\mathbb P$, the handling of joint chance constraints, and the propagation of conditional state distributions \cite{mesbah2016stochastic,rawlings2017}. The scenario approach instead samples uncertainty instances and controls the violation probability through sample-complexity arguments for the resulting convex program \cite{calafiore2006scenario,campi2008exact}. A scenario certificate is consequently a statement about the sampling distribution, confidence level, violation tolerance, and effective decision dimension; it is not a deterministic guarantee over an uncountable disturbance set.
+
+Distributionally robust optimization adds a second uncertainty layer by allowing the probability law itself to vary over an ambiguity set $\mathbb P_{\!a}$:
+\begin{equation}
+\sup_{\mathbb Q\in\mathbb P_{\!a}}\,
+\mathbb E_{\mathbb Q}\!\left[J(x,u,w)\right].
+\label{eq:dro}
+\end{equation}
+Moment- and Wasserstein-based ambiguity sets can yield finite-sample bounds and tractable reformulations under appropriate convexity and regularity conditions \cite{esfahani2018wasserstein}. Distributionally robust DeePC and model-based MPC apply the same logic to trajectory distributions or uncertain dynamics \cite{coulson2022drdeepc,micheli2022drmpc,fochesato2022drbounds}. More recent stochastic data-driven predictive formulations explicitly propagate uncertainty in the measured data rather than treating a regularization coefficient as a surrogate probability model \cite{teutsch2025stochasticdpc}.
+
+These formulations protect against different epistemic objects:
+\begin{equation}
+\text{set-wise worst case}
+\;\neq\;
+\text{chance-constrained probability}
+\;\neq\;
+\text{distributional worst case}.
+\label{eq:guaranteedistinctions}
+\end{equation}
+Deterministic robust MPC asks whether every element of a bounded set is safe. Stochastic MPC assumes a specified law and limits probability of violation. Scenario design estimates such a limit from samples. Distributionally robust MPC protects against a family of laws. None is uniformly less conservative: a narrow but misspecified distribution may be less trustworthy than a conservative physical set, whereas a calibrated ambiguity set can outperform a worst-case box without discarding finite-sample uncertainty. Comparisons should therefore report the object that is uncertain, the statistical confidence attached to it, and whether recursive feasibility, closed-loop stability, and constraint satisfaction are deterministic, probabilistic, or empirical.
+
+\subsection{System-Level Prediction, Safety Filters, and Learning}
+Predictive control also provides a natural supervisory layer for learned or otherwise uncertified performance policies. Learning-based MPC updates a model, cost, constraint, or policy while retaining an optimization layer that can enforce a safe envelope \cite{hewing2020learningmpc,brunke2022safe}. A predictive safety filter tests a proposed input against a backup model and replaces it when needed to preserve recursive feasibility \cite{wabersich2021safetyfilter}; control-barrier-function quadratic programs impose a related one-step safety constraint on a nominal command \cite{ames2017cbf}. Robust observer-based barrier formulations address bounded state-estimation and model errors \cite{chen2023robustcbf}, while more recent robust output-barrier and learning-from-demonstration designs make the measurement and training assumptions explicit \cite{lindemann2024rocbf,alan2025rcbf}. Safe learning MPC similarly separates performance improvement from a fallback set that remains valid with limited model knowledge and data \cite{kandel2024safelearningmpc}.
+
+System-level predictive control is useful in this setting because it parameterizes the closed-loop response used to construct the tube or safety envelope rather than treating the ancillary controller as fixed \cite{leeman2024fastsls,sieber2025sltmpc}. The same parameterization can impose locality in large systems, but the guarantee still depends on model error, optimization feasibility, and digital timing. Safety filters should therefore not be described as certifying an arbitrary learned policy. They certify the intervention architecture under a declared model, state-estimation error, safe set, and backup policy. Their desired failure behavior is graceful degradation: when the learner is useful, intervention is infrequent; when its model leaves the certified domain, the system returns to the fallback envelope rather than inheriting the learner's error.
+
+\section{Robust Identification, Model Validation, and Data-Driven Control}
+
+\subsection{Control-Relevant Identification and Model Sets}
+System identification for robust control is not equivalent to minimizing open-loop prediction error. Classical identification theory supplies consistency, experiment design, noise modeling, and model-structure tools \cite{ljung1999}. Control-relevant identification instead asks whether the nominal model and residual set support stabilization or a specified closed-loop map \cite{schrama1992,ninness1995quality}. Because feedback weights frequencies and directions unevenly, an excellent average fit can be poor near crossover, an uncertain zero, or a lightly damped mode. Iterative experiment design and identification for control address this dependence between the controller, the collected data, and the model that will be used next \cite{hjalmarsson2005,gevers2005identcontrol}.
+
+Set-membership methods retain all models consistent with a bounded-error description \cite{milanese1991set}. Their deterministic guarantee is attractive only when the error bound and model structure are credible; an arbitrary bound converts unmodeled bias into an opaque plant set. Data informativity provides a complementary behavioral question: whether every system consistent with a finite data record has a desired property or admits a desired controller \cite{vanwaarde2020}. Recent noisy input-output formulations make the measurement-error model explicit rather than assuming exact state trajectories \cite{vanwaarde2024noisyio}. Prior physics or structural information can further contract the data-consistent set and improve robust synthesis without reverting to one unqualified nominal estimate \cite{berberich2023priordata}.
+
+A defensible model-set study should therefore separate four quantities: prediction error, consistency of the uncertainty set, relevance of the set to the regulated loop, and conservatism of the resulting controller. Statistical confidence regions and deterministic consistency sets have different coverage meanings and should not be combined without an explicit interpretation. The same caution applies to randomized scenario bounds: they can calibrate violation probabilities for a sampled design \cite{campi2008exact}, but they are not a substitute for set-membership identification.
+
+\subsection{Frequency-Domain and Structured Multiple-Model Identification}
+Frequency-response data are particularly useful for $\Hinf$, $\mu$, and loop-shaping design because both performance and uncertainty are frequency selective. A useful FRD record should cover the intended loop bandwidth, include uncertainty on the response estimate, and preserve delay, unstable poles, nonminimum-phase zeros, and directional coupling. Residuals should then be converted into an additive, multiplicative, coprime-factor, polytopic, or structured model according to the mechanism that is physically plausible; simply drawing a full-block weight around the largest pointwise error can obscure correlations and inflate the plant family.
+
+The masked multiple state-space identification method in \cite{efe2024masked} seeks a common realization across several FRD data sets while allowing configuration-dependent pathways through binary masks. This structure can support switching, scheduling, and structured uncertainty models because shared dynamics are not refitted independently at every condition. Its limitations are also structural: realizations and masks may be nonunique, a good FRF fit need not preserve interpolation between configurations, and evolutionary optimization does not itself certify identifiability. The appropriate closed-loop test is therefore not whether the masked realization has the smallest fitting error, but whether its residual set yields valid and less conservative robustness conclusions on held-out configurations.
+
+This comparison illustrates a broader distinction. A high-fidelity nominal model can be useful for simulation yet difficult to surround with a defensible uncertainty set. A simpler common model with a transparent residual structure can support a stronger robust-control claim. Identification quality should consequently be judged together with uncertainty normalization and closed-loop validation, not by fit percentage alone.
+
+\subsection{Direct and Indirect Data-Driven Control}
+Behavioral methods use sufficiently exciting trajectories to represent finite-horizon LTI behavior \cite{willems2005}. DeePC places those trajectories directly inside a predictive-control problem \cite{coulson2019}, while data-informativity and matrix-based approaches certify properties for all systems compatible with the measurements \cite{vanwaarde2020,depersis2020}. Robust data-driven MPC adds terminal ingredients, regularization, or tightening to recover stability and constraints under noisy finite data \cite{berberich2021,bongard2023robustddmpc}. Stochastic extensions distinguish trajectory uncertainty from process uncertainty \cite{pan2023stochasticfundamental,teutsch2025stochasticdpc}, and robust nonlinear or time-varying formulations combine data with reachability, local kernels, or online model sets \cite{alanwar2023reachability,farjadnia2023reachability,hu2024ltvdpc,huang2024kerneldeepc}.
+
+The usual contrast between ``direct'' and ``indirect'' design is too sharp. Regularized direct formulations can be interpreted as implicit model selection, while indirect identification followed by robust synthesis can be expressed as optimization over the same data-consistent behaviors \cite{dorfler2023bridging}. The real distinction concerns which intermediate object is exposed. An indirect workflow returns a model and uncertainty set that can be inspected, reduced, scheduled, and reused. A direct workflow avoids committing to one parametric realization but must still specify excitation, noise, regularization, horizon, and extrapolation limits. Neither removes the robustness problem.
+
+Data-driven output regulation and event-triggered control extend this perspective beyond receding-horizon prediction \cite{deutscher2024outputreg,depersis2024eventdata}. These results are important because they connect finite data with structural closed-loop properties rather than only nominal trajectory matching. Their guarantees nevertheless remain conditional on the richness and noise model of the data. A credible comparison should report what is learned, what remains fixed, which systems are consistent with the data, and how performance degrades when the deployed trajectory leaves the informative region.
+
+\section{Digital, Networked, and Implementation-Aware Robustness}
+
+\subsection{Sampling, Delay, and Communication}
+A continuous-time plant controlled by a digital compensator is not fully represented by a discretized nominal model. Exact sampled-data formulations retain the sampler, hold, and intersample dynamics and can optimize $\Hinf$ performance of the complete hybrid interconnection \cite{bamieh1992sampled}. A design based only on sampled states can miss intersample peaks, aliasing, zero dynamics introduced by sampling, and computation or sensor delay. Sample time is therefore part of the uncertainty and performance model: a faster update reduces discretization error but can expose high-frequency noise, quantization, jitter, and neglected actuator dynamics; a slower update can invalidate a continuous-time margin even when the discrete poles appear acceptable.
+
+Time-delay guarantees are equally model-class dependent. Frequency-domain tests, Lyapunov--Krasovskii functionals, descriptor methods, and delay-dependent LMIs cover different assumptions about whether delay is constant, bounded, rate-limited, stochastic, or distributed \cite{gu2003delay,fridman2014delay}. Networked control adds packet loss, asynchronous sensing, scheduling, quantization, and changing communication graphs \cite{zhang2001networked,hespanha2007networked}. Input-output and $\Hinf$ formulations can expose the network-induced error as a performance channel \cite{seiler2005networked}, but a controller that satisfies a nominal sparsity pattern can still fail when timing violates the assumed communication model. Recent event-triggered control from data further shows that the triggering rule, data uncertainty, and stabilization certificate must be co-designed rather than treating communication as an independent layer \cite{depersis2024eventdata}.
+
+The central implementation lesson is compositional. A continuous-time full-information certificate does not automatically survive sampling, packetization, scheduling, or finite computation. Verification should use the implemented hold, filters, delay model, event logic, and intersample response, not only the eigenvalues of a discretized controller.
+
+\subsection{Reduction, Saturation, and Certificate Loss}
+Robust and structured synthesis often produces a controller whose order is comparable with the generalized plant and weighting filters. Balanced truncation and Hankel-norm approximation identify weak input-output directions and provide stable approximation tools \cite{moore1981balanced,glover1984hankel}. Yet a small open-loop approximation error does not imply preservation of an $\Hinf$, $\mu$, IQC, or closed-loop pole certificate. Reduction may weaken a coprime-factor margin, move a fragile cancellation, alter a safety filter, or destroy locality. The reduced controller must therefore be reinserted into the complete uncertain interconnection and re-analyzed. The same requirement applies after discretization, coefficient quantization, code generation, and fixed-point implementation.
+
+Saturation creates a second form of certificate loss. It breaks linear superposition and can drive integral, observer, disturbance-estimator, sliding, or inverse states into persistent mismatch. Anti-windup augments a validated controller so that controller state and actuator discrepancy are reconciled while limits are active; LMI and state-space formulations provide regional stability or performance guarantees for important saturation interconnections \cite{kothare1994antiwindup,grimm2003antiwindup,zaccarian2011antiwindup}. Robust MPC is preferable when hard constraints dominate continuously and online optimization is viable. Anti-windup is attractive when saturation is intermittent and an established controller must be retained. Reference governors can protect aggressive inverse commands, while estimator projection or reset is needed when an observer would otherwise interpret an unrealizable command as plant disturbance.
+
+No method should inherit the certificate of its ideal implementation by notation alone. Controller order, sampling, numerical precision, saturation, rate limits, scheduling jitter, and computation deadline belong in the declared implementation envelope and should consume an explicit robustness budget.
+
+\section{Application-Informed Lessons and Evidence Boundaries}
+Analytical results, high-fidelity simulation, and physical experiments answer different questions. A theorem establishes a property for a declared model class; synthesis results show that the construction is computationally realizable; high-fidelity models probe omitted dynamics; and experiments expose sensing, actuation, sampling, friction, thermal, communication, and identification effects that are difficult to parameterize. Application platforms are therefore used here to test assumptions rather than to define method families.
+
+\subsection{Aerospace, Fault Recovery, and Mode Dependence}
+Aerospace systems combine operating-envelope variation, uncertain aerodynamics, directional coupling, flexible modes, actuator limits, and safety-critical transitions. Loop shaping, LPV synthesis, and structured uncertainty are appropriate when a plant family and measurable scheduling variables can be declared in advance \cite{mcfarlane1992,apkarian1995,vinnicombe2001}. Estimation-assisted control is useful when recurring aerodynamic and coupling effects are reconstructible online; switching or reconfiguration becomes necessary when a failure changes the available plant and control directions.
+
+Representative studies exercise these mechanisms separately. An $\Hinf$ loop-shaped fixed-wing stabilizer addresses multivariable inner-loop robustness \cite{akyurek2015stabilizer}; control-loss recovery changes the objective and available effectors after degradation \cite{akyurek2016loss}; a disturbance/uncertainty/coupling estimator treats cross-axis effects as an estimated channel \cite{kurkcu2019autopilot}; and a switching MIMO munition autopilot partitions a regime that would be conservative for one fixed controller \cite{albayrak2022switching}. These results should not be collapsed into a platform-wide ranking. Loop shaping certifies a chosen plant neighborhood, estimation depends on directional reconstructibility and bandwidth, and switching requires a transition argument in addition to mode-wise stability \cite{branicky1998multiple,liberzon2003switching,shorten2007switched}.
+
+The recurring application lesson is authority before algorithm. A gust, fault, or coupling term may be observable yet not rejectable with the remaining effectors. After a loss event, exact nominal tracking can be infeasible; safe containment, constraint satisfaction, and stabilizability should be established before handling-quality recovery. Experimental reporting should therefore include envelope coordinates, failure timing, actuator allocation and limits, controller or estimator state transfer, and the transient immediately after reconfiguration.
+
+\subsection{Precision Motion, Mechatronics, and Nonlinear Actuation}
+Precision motion emphasizes friction, cogging, quantization, cable forces, payload variation, resonances, and sensor noise. LQG/LTR provides an observer-centered loop-recovery baseline \cite{doyle1981,stein1987}; DOB and EID methods seek nominal-performance recovery against aggregate disturbances \cite{ohnishi1996,she2011,chen2016overview}; sliding-mode methods target invariance to matched uncertainty \cite{young1999,levant2003,shtessel2014}; and mixed-sensitivity synthesis allocates tracking, noise, and control effort through weights.
+
+Independent motion-control experiments show why no one mechanism dominates. Disturbance-observer feedforward on precision positioning systems illustrates recovery against repeatable loads \cite{kempf1999positioning}. LQG/LTR position control of a BLDC motor combines identification, loop recovery, and hardware validation \cite{kurkcu2015bldc}. D/UE-based integral sliding-mode control combines online uncertainty compression with invariance and was analyzed as a coupled architecture rather than as an observer appended to a nominal sliding law \cite{kurkcu2018ismc}. Comparative gimbal and rotary-pendulum studies place $\Hinf$ synthesis against feedback linearization on common platforms \cite{ozcelik2023gimbal,gunes2020rip}. Their transferable result is not a universal winner: cancellation accuracy, friction, noise, saturation, and unmodeled resonance become decisive once nominal bandwidth and input effort are aligned.
+
+Nonlinear series-elastic actuation adds amplitude-dependent resonance and hysteresis. Describing-function measurements can reveal where one linear FRF ceases to represent the plant \cite{hirao2023sea}; dissipativity and IQCs then offer a route from observed nonlinear behavior to a certificate-bearing operator class \cite{willems1972part1,megretski1997,seiler2015}. The two forms of evidence are complementary. A describing function diagnoses amplitude dependence but does not prove robust stability, while an IQC result is only relevant over the operator set validated by the experiments.
+
+Stable inversion and control-oriented identification are also upstream implementation choices in motion systems. Zero-phase-error tracking uses preview and time reversal to handle nonminimum-phase feedforward \cite{tomizuka1987zpetc}; complete algebraic inversion extends the feasibility question to nonsquare and singular systems \cite{kurkcu2026algebraic}; and estimator-assisted control addresses the residual mismatch without assuming a stable exact inverse \cite{kurkcu2018nonminimum}. Tracking error, inversion residual, feedback robustness, preview, and peak input should be reported separately.
+
+\subsection{Thermal, Process, and Constraint-Dominated Systems}
+Slow dynamics are not automatically benign. Thermoelectric and process plants exhibit operating-point variation, energy limits, actuator saturation, transport delay, and sensor drift. Structured uncertainty is useful when physical parameters repeat across the interconnection \cite{doyle1982,fan1991,packard1993}; robust predictive control is attractive when temperature, current, pressure, or inventory limits dominate; and observer-based compensation requires a disturbance spectrum slow enough to estimate without fitting sensor drift or unmodeled electrical dynamics.
+
+The thermoelectric-cooler design in \cite{kurkcu2018tec} illustrates the value of retaining structured thermal variation in a $\mu$-synthesis model. Its significance is conditional: $\mu$ is justified when the repeated parameter structure materially changes the margin relative to a full-block approximation. Industrial MPC evidence shows the complementary constraint-centered perspective, in which estimator maintenance, model mismatch, move suppression, and override logic remain active throughout plant operation \cite{qin2003industrialmpc}. A fair comparison between these approaches must align the uncertainty envelope and constraints. An unconstrained robust controller may appear faster because it requests infeasible current, while a predictive design may appear conservative because it enforces limits omitted from the competing specification.
+
+\subsection{Distributed, Data-Driven, and Safety-Critical Systems}
+Spatially distributed plants add information and communication limits to dynamic uncertainty. Localized system-level synthesis can constrain how disturbances propagate across a network \cite{wang2019sls,anderson2019sls,matni2020robustsls}; robust and distributionally robust extensions address model or data uncertainty in the response parameterization \cite{micheli2024drsls}. These certificates are distinct from network robustness: packet loss, asynchronous updates, and event timing require separate timing models \cite{hespanha2007networked,seiler2005networked,depersis2024eventdata}. A scalable localized controller is not automatically robust to its communication substrate.
+
+Data-driven predictive studies similarly reveal the importance of the uncertainty object. Robust DeePC and related formulations use regularization, terminal ingredients, or data-consistent model sets to obtain closed-loop guarantees \cite{berberich2021,bongard2023robustddmpc,dorfler2023bridging}; reachability-based approaches propagate noisy-data uncertainty instead of relying only on a nominal trajectory fit \cite{alanwar2023reachability,farjadnia2023reachability}. These results should be compared with indirect identification on held-out conditions, not only on the data used to build the predictor.
+
+Safety-critical learning architectures add a supervisory certificate rather than making the learned policy robust by declaration. Reachability-based supervision has been demonstrated with uncertain robotic dynamics \cite{fisac2019safety}; predictive and barrier-based filters protect a backup set when a learned command is unsafe \cite{wabersich2021safetyfilter,chen2023robustcbf,kandel2024safelearningmpc}. The intervention rate, state-estimation assumptions, solver failures, and behavior outside the learned domain are as important as nominal task reward.
+
+\subsection{What Application Evidence Can and Cannot Establish}
+Application papers reveal nonidealities that abstract models omit, but they establish robustness only over the tested conditions. Conversely, a formal margin is only as credible as the plant, uncertainty, and implementation set from which it was derived \cite{petersen2014}. The strongest evidence links three layers: a certificate over a transparent model class, adversarial or critical-direction tests that probe its boundary, and implementation data that expose control effort, sampling, estimator or switching states, communication conditions, and failure modes.
+
+This hierarchy also changes how cross-method results should be read. A smaller RMS error can reflect a higher bandwidth, larger actuator demand, a narrower uncertainty set, or a favorable disturbance direction rather than a stronger robustness mechanism. Hardware validation increases confidence that omitted effects are manageable; it does not extend a theorem beyond its assumptions. A critical review should therefore extract both successful behavior and the conditions under which the comparison would reverse.
+
+\section{Comparative Assessment and Design Guidance}
+
+\subsection{Where Cross-Method Comparisons Are Decisive}
+The useful comparison between $\Hinf$ and $\mu$ is not ``performance versus robustness,'' because both can address robust performance. Mixed-sensitivity $\Hinf$ synthesis uses a full-block induced-norm description and is often preferable when frequency-shaped channels and controller implementation dominate. $\mu$ analysis retains repeated real parameters and structured dynamic blocks and is informative when those correlations change the worst-case direction \cite{doyle1982,fan1991,packard1993,zhou1996}. If the same uncertainty is ultimately replaced by one unstructured block, $D$--$K$ iteration may add order without adding physical information. Conversely, an $\Hinf$ result based on an inflated full block can hide margins available from repeated or sign-constrained parameters. The comparison should therefore include the normalized plant family, $\mu$ upper and lower bounds, controller order, and sensitivity channels rather than only the achieved nominal response.
+
+DOB, EID, D/UE, and ADRC are related through online uncertainty estimation but do not estimate the same object. A classical DOB uses nominal inverse dynamics and a $Q$ filter to reconstruct an input-equivalent discrepancy \cite{ohnishi1996,chen2016overview}. EID asks whether the disturbance-to-output behavior can be reproduced through the input channel \cite{she2008,she2011}; D/UE aggregates disturbance, parameter error, and coupling into a compensated residual \cite{kurkcu2018nonminimum,bayrak2022adaptive}; ADRC augments a generalized disturbance state under assumptions on relative degree, input gain, and disturbance regularity \cite{gao2003,huang2014,guo2016}. Their common limitation is not simply observer error. It is compensability: an estimated effect may be unmatched, noncausal to reproduce, outside actuator authority, or too fast to estimate without amplifying noise. Comparative experiments should therefore align estimator bandwidth, baseline feedback bandwidth, input limits, and disturbance direction.
+
+Deterministic, stochastic, scenario, and distributionally robust MPC differ primarily in the object protected against. A bounded set supports a worst-case feasibility statement; a stochastic model supports a probability statement; a scenario design supports a confidence-qualified sample statement; and an ambiguity set supports a worst case over distributions \cite{mayne2005,mesbah2016stochastic,campi2008exact,esfahani2018wasserstein}. Lower empirical violation does not by itself show that one certificate dominates another. A meaningful comparison uses the same data and constraints, reports calibration and out-of-distribution behavior, and distinguishes recursive feasibility from one-step chance satisfaction.
+
+Stable inversion and robust output regulation solve different structural problems. Stable inversion constructs a bounded input/state trajectory for a desired output, potentially using preview or noncausal components \cite{devasia1996,zou1999}. Output regulation embeds an exosystem model so that tracking and rejection persist under plant perturbations \cite{francis1976internal,byrnes1990regulation,deutscher2024outputreg}. Complete algebraic inversion clarifies when stable inversion exists for broader nonsquare and singular classes \cite{kurkcu2026algebraic}, but it does not remove the need for a feedback or regulation layer. The decisive question is whether the task is command feasibility, asymptotic regulation, or both.
+
+Quadratic invariance and SLS also address different stages of structured design. Quadratic invariance identifies information constraints under which controller synthesis remains convex in a Youla-like parameterization \cite{rotkowitz2006qi}. SLS parameterizes achievable closed-loop responses and can impose locality, delay, and robustness directly \cite{wang2019sls,anderson2019sls,matni2020robustsls}. QI is a structural convexity test; SLS is a response-based design framework. Neither certifies packet timing or model mismatch unless those objects are included explicitly.
+
+\subsection{A Practical Design Sequence}
+Method selection is more reliable when the problem is defined before the favored controller. The first step is to specify regulated and safety variables, exogenous inputs, acceptable degradation, and the evidence required for the intended claim. The second is to identify structural limitations: unstable poles and zeros, delay, relative degree, singular or nonsquare mappings, actuator directions, information constraints, and hard limits. The third is to construct a plant or data-consistent family that preserves these features near the intended closed-loop bandwidth \cite{skogestad2005,petersen2014,ninness1995quality}.
+
+Only then should robustness be allocated. Worst-case synthesis is suitable for a credible bounded set and explicit channel; estimation is useful for recurrent effects that are reconstructible and compensable; sliding or hybrid action is useful for matched uncertainty or mode changes; stable inversion addresses command feasibility; predictive control addresses hard constraints and preview; distributed synthesis addresses information structure. Hybridization is justified when the components solve different subproblems, not merely because their nominal simulations improve when stacked.
+
+Implementation variables are designed next rather than appended later. Controller and estimator bandwidth, sample time, delay, network logic, controller order, actuator magnitude and rate, anti-windup, switching state transfer, and computational deadline form one closed-loop object. Verification should then be repeated on the implemented interconnection. Formal margins are complemented by critical-direction and out-of-set tests, but a simulation sweep is not relabeled a certificate and a theorem is not extrapolated beyond its uncertainty set.
+
+\subsection{Reporting and Common Comparison Failures}
+Table~\ref{tab:reporting} summarizes the information needed to interpret a robust-control claim.
+
+\begin{table}[!t]
+\caption{Recommended Reporting Checklist for Robust-Control Studies}
+\label{tab:reporting}
+\centering
+\small
+\begin{tabularx}{\textwidth}{P{0.19\textwidth}Y Y}
+\toprule
+\textbf{Category} & \textbf{Minimum report} & \textbf{Reason} \\
+\midrule
+Plant/model evidence & Model order, data range, delays and zeros, operating points, and validation error & Establishes whether the nominal description is relevant to the intended envelope \\
+Uncertainty object & Structure, normalization, ranges, dynamics, probability or ambiguity set, and data/noise assumptions & Makes the robustness statement interpretable and falsifiable \\
+Information and actuation & Sensors, communication, locality, delay, failures, actuator magnitude/rate, and allocation & Distinguishes a realizable controller from an unconstrained centralized design \\
+Closed-loop channels & Definitions of $w$, $z$, $S$, $T$, control effort, noise, safety, and failure variables & Prevents selective reporting of favorable outputs \\
+Certificate & Achieved norm or $\mu$ bounds, Lyapunov/IQC condition, invariant or feasible set, probability/confidence, or estimator-residual bound & Separates a formal guarantee from empirical tolerance \\
+Implementation & Sampling and hold, filters, discretization, order reduction, numerical precision, saturation, switching, and computation time & Exposes changes that can invalidate the synthesis proof \\
+Validation & Nominal and critical cases, out-of-set tests, hardware conditions, control energy, intervention rate, and failure boundaries & Connects the abstract uncertainty object to physical behavior \\
+Reproducibility & Weights, models or data, tuning rationale, reduction steps, and code where permissible & Enables independent analysis of the reported claim \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Several recurring practices weaken comparisons. Equal tuning effort is not equal specification: bandwidth, control effort, constraints, and uncertainty channels must be aligned. Parameter sweeps can miss dynamic and directional worst cases. A small observer error in a matched simulation does not establish reconstructibility for unmatched inputs. Stable individual modes do not establish switched stability. Chance constraints should not be described as deterministic robustness. A reduced or discretized controller should not inherit the full-order continuous-time certificate without re-analysis. Finally, failure recovery should not be scored against a nominal objective that is no longer feasible. The value of a cross-method benchmark is diagnostic: it should reveal where minimax shaping, model cancellation, estimation, invariance, prediction, communication, and hardware limits change the conclusion.
+
+\section{Open Problems and Research Directions}
+
+\subsection{Model, Data, and Control Co-Design}
+The remaining gap between identification accuracy and robust-control usefulness is fundamental. Prediction-optimal models can be poor near crossover, an uncertain zero, or a direction that dominates worst-case performance. Model validation, iterative experiment design, set-membership methods, and data informativity provide partial solutions \cite{ninness1995quality,hjalmarsson2005,milanese1991set,vanwaarde2020}. More recent work combines prior information with data-consistent model sets or relates direct and indirect design through regularization \cite{dorfler2023bridging,berberich2023priordata,vanwaarde2024noisyio}. The unresolved objective is to co-design excitation, model structure, uncertainty geometry, and controller performance without creating an intractable bilevel problem.
+
+Masked multiple-model FRD identification is one structured approach to common dynamics across configurations \cite{efe2024masked}. Data-driven reachability and robust predictive control provide a complementary route that propagates data uncertainty without first selecting one state-space realization \cite{alanwar2023reachability,farjadnia2023reachability}. Future benchmarks should determine when an explicit structured model yields better extrapolation and interpretability than a direct behavioral representation, and when the model-selection step only adds bias. The relevant metric is not fit alone, but the tightness and validity of the closed-loop guarantee on held-out operating conditions.
+
+\subsection{Distributed, Hybrid, and Digital Robustness}
+Information structure, mode changes, and digital timing are usually treated in separate theories. Quadratic invariance and SLS make locality and communication constraints explicit \cite{rotkowitz2006qi,wang2019sls,anderson2019sls}; switched-system methods address mode-dependent stability \cite{branicky1998multiple,liberzon2003switching,shorten2007switched}; sampled-data and networked control address intersample behavior, delay, and packet uncertainty \cite{bamieh1992sampled,hespanha2007networked,seiler2005networked}. A deployed distributed controller may satisfy each nominal model separately yet fail under asynchronous updates, link loss, controller-state transfer, or finite computation.
+
+Robust SLS and system-level tube MPC begin to combine model uncertainty with localized response design \cite{matni2020robustsls,leeman2024fastsls,sieber2025sltmpc,micheli2024drsls}. Open problems include compositional certificates for plug-and-play changes, delay uncertainty, event-triggered communication, controller and estimator state resets, and mode-dependent constraints. Such a certificate should account for the actual reduced and discretized controller rather than assume that continuous-time or full-order margins survive code generation. It should also expose how much robustness is consumed by communication and numerical implementation.
+
+\subsection{Estimation, Inversion, and Authority-Limited Rejection}
+Many disturbances are detectable in the output but cannot be canceled through the available input directions. EID theory distinguishes state matching from output equivalence \cite{she2008,she2011}, while unmatched-system analysis gives explicit existence and weighted-approximation conditions \cite{kurkcu2022eid}. The next step is an authority-limited rejectability theory that separates three components: effects that are reconstructible, effects that are compensable within actuator bandwidth and limits, and effects that are irreducible. This is a directional model-matching problem as much as an observer problem.
+
+Stable inversion, robust feedback, and disturbance estimation are also usually designed sequentially. Bounded-trajectory and preview-based inversion \cite{devasia1996,zou1999}, estimator-assisted nonminimum-phase control \cite{kurkcu2018nonminimum}, and complete algebraic inversion \cite{kurkcu2026algebraic} motivate a joint two-degree-of-freedom design. A useful generalized plant would include reference-to-inversion error, disturbance rejection, noise, preview, input magnitude and rate, estimator residual, and plant-family variation. The challenge is computational: simultaneous fixed-order feedforward, feedback, and estimator synthesis is nonconvex. Nonsmooth optimization, convex restrictions, or system-level parameterizations may provide tractable approximations, but the resulting certificate must include saturation and digital implementation.
+
+\subsection{Certifiable Learning and Reproducible Evidence}
+Learning can reduce model uncertainty while creating a time-varying uncertainty channel of its own. Classical adaptive counterexamples remain relevant because rapid parameter updates can interact with neglected high-frequency dynamics \cite{rohrs1985,sastry1989,ioannou1996,cao2008}. Safety filters and robust barrier functions separate a performance policy from a backup envelope \cite{wabersich2021safetyfilter,chen2023robustcbf,lindemann2024rocbf,alan2025rcbf}; safe learning MPC makes this separation explicit under limited model knowledge and data \cite{kandel2024safelearningmpc}. Open questions include rate-dependent models for learned updates, confidence calibration under distribution shift, state-estimation errors, solver failure, and guaranteed reversion without discontinuous transients.
+
+Progress also depends on evidence that permits meaningful comparison. Public benchmarks should include model families, raw time- and frequency-domain data, actuator and sensor dynamics, sample and communication models, nonlinear validation plants, faults, and hard constraints. Reported metrics should include normalized robustness margins, controller order, computation, control effort, intervention rate, and out-of-set failure boundaries rather than nominal tracking alone. Data-driven methods particularly require transparent train, validation, and deployment partitions \cite{coulson2019,berberich2021,bongard2023robustddmpc}. Such benchmarks would not produce a universal winner; they would reveal which assumptions and certificates remain credible as the same problem is moved from an analytical model to an implemented system.
+
+\section{Conclusion}
+Robust control is not one optimization problem with interchangeable algorithms. It is a collection of contracts among uncertainty, performance, information, feasibility, and implementation. $\Hinf$ and $\mu$ synthesis allocate robustness offline against different uncertainty geometries; LMIs, LPV methods, dissipativity, and IQCs provide certificate languages rather than one homogeneous method family; QI and SLS expose information and response structure; DOB, EID, D/UE, and ADRC reconstruct different uncertainty objects online; sliding and hybrid methods rely on invariance or transition logic; stable inversion and output regulation answer different structural tracking questions; and deterministic, stochastic, scenario, and distributionally robust predictive control protect against different uncertainty objects under constraints.
+
+The comparison across the reviewed literature yields three conclusions. First, performance figures are meaningful only after uncertainty, regulated channels, actuator authority, and implementation are aligned. Second, hybrid architectures are useful when their components solve genuinely different subproblems---for example, feasible inverse feedforward, robust residual feedback, and authority-limited disturbance estimation---but stacking controllers does not combine their certificates automatically. Third, the implemented interconnection is the relevant object of analysis: sampling, communication, order reduction, numerical precision, saturation, switching, and learned updates can invalidate a guarantee derived for an ideal controller.
+
+The most important future work is therefore integrative rather than merely algorithmic. Model and data acquisition should be optimized for closed-loop uncertainty; distributed synthesis should include timing and mode transitions; estimation should distinguish reconstructibility from compensability; inversion should be co-designed with residual feedback and constraints; and learning should improve performance inside a fallback envelope whose assumptions are visible. Progress will be easier to assess when theoretical margins, critical-direction tests, and implementation evidence are reported together. The objective is not nominal perfection, but a clear and verifiable account of how performance degrades when the plant, information, and implementation depart from the nominal design.
+
+\begin{thebibliography}{999}
+
+\bibitem{bode1945}
+H.~W. Bode, \emph{Network Analysis and Feedback Amplifier Design}.\hskip 1em
+  plus 0.5em minus 0.4em\relax New York, NY, USA: D. Van Nostrand, 1945.
+
+\bibitem{zames1981}
+G.~Zames, ``Feedback and optimal sensitivity: Model reference transformations,
+  multiplicative seminorms, and approximate inverses,'' \emph{IEEE Transactions
+  on Automatic Control}, vol.~26, no.~2, pp. 301--320, 1981.
+
+\bibitem{zames1983}
+G.~Zames and B.~A. Francis, ``Feedback, minimax sensitivity, and optimal
+  robustness,'' \emph{IEEE Transactions on Automatic Control}, vol.~28, no.~5,
+  pp. 585--601, 1983.
+
+\bibitem{francis1976internal}
+B.~A. Francis and W.~M. Wonham, ``The internal model principle of control
+  theory,'' \emph{Automatica}, vol.~12, no.~5, pp. 457--465, 1976.
+
+\bibitem{freudenberg1985}
+J.~S. Freudenberg and D.~P. Looze, ``Right half plane poles and zeros and
+  design tradeoffs in feedback systems,'' \emph{IEEE Transactions on Automatic
+  Control}, vol.~30, no.~6, pp. 555--565, 1985.
+
+\bibitem{seron1997}
+M.~M. Seron, J.~H. Braslavsky, and G.~C. Goodwin, \emph{Fundamental Limitations
+  in Filtering and Control}.\hskip 1em plus 0.5em minus 0.4em\relax London,
+  U.K.: Springer, 1997.
+
+\bibitem{vidyasagar1985}
+M.~Vidyasagar, \emph{Control System Synthesis: A Factorization Approach}.\hskip
+  1em plus 0.5em minus 0.4em\relax Cambridge, MA, USA: MIT Press, 1985.
+
+\bibitem{hinrichsen1986}
+D.~Hinrichsen and A.~J. Pritchard, ``Stability radii of linear systems,''
+  \emph{Systems \& Control Letters}, vol.~7, no.~1, pp. 1--10, 1986.
+
+\bibitem{georgiou1990}
+T.~T. Georgiou and M.~C. Smith, ``Optimal robustness in the gap metric,''
+  \emph{IEEE Transactions on Automatic Control}, vol.~35, no.~6, pp. 673--686,
+  1990.
+
+\bibitem{horowitzsidi1972}
+I.~M. Horowitz and M.~Sidi, ``Synthesis of feedback systems with large plant
+  ignorance for prescribed time-domain tolerances,'' \emph{International
+  Journal of Control}, vol.~16, no.~2, pp. 287--309, 1972.
+
+\bibitem{doyle1992feedback}
+J.~C. Doyle, B.~A. Francis, and A.~R. Tannenbaum, \emph{Feedback Control
+  Theory}.\hskip 1em plus 0.5em minus 0.4em\relax New York, NY, USA: Macmillan,
+  1992.
+
+\bibitem{zhou1996}
+K.~Zhou, J.~C. Doyle, and K.~Glover, \emph{Robust and Optimal Control}.\hskip
+  1em plus 0.5em minus 0.4em\relax Upper Saddle River, NJ, USA: Prentice Hall,
+  1996.
+
+\bibitem{green1995}
+M.~Green and D.~J.~N. Limebeer, \emph{Linear Robust Control}.\hskip 1em plus
+  0.5em minus 0.4em\relax Englewood Cliffs, NJ, USA: Prentice Hall, 1995.
+
+\bibitem{dullerud2000}
+G.~E. Dullerud and F.~Paganini, \emph{A Course in Robust Control Theory: A
+  Convex Approach}.\hskip 1em plus 0.5em minus 0.4em\relax New York, NY, USA:
+  Springer, 2000.
+
+\bibitem{vinnicombe2001}
+G.~Vinnicombe, \emph{Uncertainty and Feedback: {$\mathcal{H}_\infty$}
+  Loop-Shaping and the {$\nu$}-Gap Metric}.\hskip 1em plus 0.5em minus
+  0.4em\relax London, U.K.: Imperial College Press, 2001.
+
+\bibitem{petersen2014}
+I.~R. Petersen and R.~Tempo, ``Robust control of uncertain systems: Classical
+  results and recent developments,'' \emph{Automatica}, vol.~50, no.~5, pp.
+  1315--1335, 2014.
+
+\bibitem{willems1972part1}
+J.~C. Willems, ``Dissipative dynamical systems---part i: General theory,''
+  \emph{Archive for Rational Mechanics and Analysis}, vol.~45, pp. 321--351,
+  1972.
+
+\bibitem{willems1972part2}
+------, ``Dissipative dynamical systems---part ii: Linear systems with
+  quadratic supply rates,'' \emph{Archive for Rational Mechanics and Analysis},
+  vol.~45, pp. 352--393, 1972.
+
+\bibitem{vanderschaft2000}
+A.~van~der Schaft, \emph{$L_2$-Gain and Passivity Techniques in Nonlinear
+  Control}.\hskip 1em plus 0.5em minus 0.4em\relax London, U.K.: Springer,
+  2000.
+
+\bibitem{utkin1977}
+V.~I. Utkin, ``Variable structure systems with sliding modes,'' \emph{IEEE
+  Transactions on Automatic Control}, vol.~22, no.~2, pp. 212--222, 1977.
+
+\bibitem{young1999}
+K.~D. Young, V.~I. Utkin, and U.~Ozguner, ``A control engineer's guide to
+  sliding mode control,'' \emph{IEEE Transactions on Control Systems
+  Technology}, vol.~7, no.~3, pp. 328--342, 1999.
+
+\bibitem{ohnishi1996}
+K.~Ohnishi, M.~Shibata, and T.~Murakami, ``Motion control for advanced
+  mechatronics,'' \emph{IEEE/ASME Transactions on Mechatronics}, vol.~1, no.~1,
+  pp. 56--67, 1996.
+
+\bibitem{chen2000dob}
+W.-H. Chen, D.~J. Ballance, P.~J. Gawthrop, and J.~O'Reilly, ``A nonlinear
+  disturbance observer for robotic manipulators,'' \emph{IEEE Transactions on
+  Industrial Electronics}, vol.~47, no.~4, pp. 932--938, 2000.
+
+\bibitem{chen2016overview}
+W.-H. Chen, J.~Yang, L.~Guo, and S.~Li, ``Disturbance-observer-based control
+  and related methods---an overview,'' \emph{IEEE Transactions on Industrial
+  Electronics}, vol.~63, no.~2, pp. 1083--1095, 2016.
+
+\bibitem{sariyildiz2020}
+E.~Sariyildiz, R.~Oboe, and K.~Ohnishi, ``Disturbance observer-based robust
+  control and its applications: 35th anniversary overview,'' \emph{IEEE
+  Transactions on Industrial Electronics}, vol.~67, no.~3, pp. 2042--2053,
+  2020.
+
+\bibitem{she2008}
+J.-H. She, M.~Fang, Y.~Ohyama, H.~Hashimoto, and M.~Wu, ``Improving
+  disturbance-rejection performance based on an equivalent-input-disturbance
+  approach,'' \emph{IEEE Transactions on Industrial Electronics}, vol.~55,
+  no.~1, pp. 380--389, 2008.
+
+\bibitem{she2011}
+J.-H. She, X.~Xin, and Y.~Pan, ``Equivalent-input-disturbance
+  approach---analysis and application to disturbance rejection in dual-stage
+  feed drive control system,'' \emph{IEEE/ASME Transactions on Mechatronics},
+  vol.~16, no.~2, pp. 330--340, 2011.
+
+\bibitem{gao2003}
+Z.~Gao, ``Scaling and bandwidth-parameterization based controller tuning,'' in
+  \emph{Proceedings of the 2003 American Control Conference}, vol.~6, 2003, pp.
+  4989--4996.
+
+\bibitem{huang2014}
+Y.~Huang and W.~Xue, ``Active disturbance rejection control: Methodology and
+  theoretical analysis,'' \emph{ISA Transactions}, vol.~53, no.~4, pp.
+  963--976, 2014.
+
+\bibitem{kurkcu2022eid}
+B.~K{\"u}rk{\c{c}}{\"u}, C.~Kasnako{\u{g}}lu, M.~{\"O}. Efe, and R.~Su, ``On
+  the existence of equivalent-input-disturbance and multiple integral
+  augmentation via {$\mathcal{H}_\infty$} synthesis for unmatched systems,''
+  \emph{ISA Transactions}, vol. 131, pp. 299--310, 2022.
+
+\bibitem{kurkcu2018ismc}
+B.~K{\"u}rk{\c{c}}{\"u}, C.~Kasnako{\u{g}}lu, and M.~{\"O}. Efe,
+  ``Disturbance/uncertainty estimator based integral sliding-mode control,''
+  \emph{IEEE Transactions on Automatic Control}, vol.~63, no.~11, pp.
+  3940--3947, 2018.
+
+\bibitem{kurkcu2026algebraic}
+B.~K{\"u}rk{\c{c}}{\"u} and M.~Tomizuka, ``Algebraic control: Complete stable
+  inversion with necessary and sufficient conditions,'' \emph{IEEE Transactions
+  on Automatic Control}, vol.~71, no.~2, pp. 1239--1246, 2026.
+
+\bibitem{rotkowitz2006qi}
+M.~Rotkowitz and S.~Lall, ``A characterization of convex problems in
+  decentralized control,'' \emph{IEEE Transactions on Automatic Control},
+  vol.~51, no.~2, pp. 274--286, 2006.
+
+\bibitem{wang2019sls}
+Y.-S. Wang, N.~Matni, and J.~C. Doyle, ``A system-level approach to controller
+  synthesis,'' \emph{IEEE Transactions on Automatic Control}, vol.~64, no.~10,
+  pp. 4079--4093, 2019.
+
+\bibitem{anderson2019sls}
+J.~Anderson, J.~C. Doyle, S.~H. Low, and N.~Matni, ``System level synthesis,''
+  \emph{Annual Reviews in Control}, vol.~47, pp. 364--393, 2019.
+
+\bibitem{matni2020robustsls}
+N.~Matni and A.~A. Sarma, ``Robust performance guarantees for system level
+  synthesis,'' in \emph{Proc. American Control Conference (ACC)}, 2020,
+  pp. 779--786.
+
+\bibitem{mayne2000}
+D.~Q. Mayne, J.~B. Rawlings, C.~V. Rao, and P.~O.~M. Scokaert, ``Constrained
+  model predictive control: Stability and optimality,'' \emph{Automatica},
+  vol.~36, no.~6, pp. 789--814, 2000.
+
+\bibitem{calafiore2006scenario}
+G.~C. Calafiore and M.~C. Campi, ``The scenario approach to robust control
+  design,'' \emph{IEEE Transactions on Automatic Control}, vol.~51, no.~5, pp.
+  742--753, 2006.
+
+\bibitem{mesbah2016stochastic}
+A.~Mesbah, ``Stochastic model predictive control: An overview and perspectives
+  for future research,'' \emph{IEEE Control Systems Magazine}, vol.~36, no.~6,
+  pp. 30--44, 2016.
+
+\bibitem{esfahani2018wasserstein}
+P.~M. Esfahani and D.~Kuhn, ``Data-driven distributionally robust optimization
+  using the {Wasserstein} metric: Performance guarantees and tractable
+  reformulations,'' \emph{Mathematical Programming}, vol. 171, pp. 115--166,
+  2018.
+
+\bibitem{dorfler2023bridging}
+F.~D{\"o}rfler, J.~Coulson, and I.~Markovsky, ``Bridging direct and indirect
+  data-driven control formulations via regularizations and relaxations,''
+  \emph{IEEE Transactions on Automatic Control}, vol.~68, no.~2,
+  pp. 883--897, 2023.
+
+\bibitem{vanwaarde2024noisyio}
+H.~J. van~Waarde, J.~Eising, M.~K. Camlibel, and H.~L. Trentelman, ``A
+  behavioral approach to data-driven control with noisy input--output data,''
+  \emph{IEEE Transactions on Automatic Control}, vol.~69, no.~2,
+  pp. 813--827, 2024.
+
+\bibitem{deutscher2024outputreg}
+J.~Deutscher, ``Data-driven robust output regulation of continuous-time LTI
+  systems using Koopman operators,'' \emph{IEEE Transactions on Automatic
+  Control}, vol.~69, no.~12, pp. 8774--8781, 2024.
+
+\bibitem{doyle1982}
+J.~C. Doyle, ``Analysis of feedback systems with structured uncertainties,''
+  \emph{IEE Proceedings D: Control Theory and Applications}, vol. 129, no.~6,
+  pp. 242--250, 1982.
+
+\bibitem{fan1991}
+M.~K.~H. Fan, A.~L. Tits, and J.~C. Doyle, ``Robustness in the presence of
+  mixed parametric uncertainty and unmodeled dynamics,'' \emph{IEEE
+  Transactions on Automatic Control}, vol.~36, no.~1, pp. 25--38, 1991.
+
+\bibitem{packard1993}
+A.~Packard and J.~C. Doyle, ``The complex structured singular value,''
+  \emph{Automatica}, vol.~29, no.~1, pp. 71--109, 1993.
+
+\bibitem{skogestad2005}
+S.~Skogestad and I.~Postlethwaite, \emph{Multivariable Feedback Control:
+  Analysis and Design}, 2nd~ed.\hskip 1em plus 0.5em minus 0.4em\relax
+  Chichester, U.K.: Wiley, 2005.
+
+\bibitem{jiang1994smallgain}
+Z.-P. Jiang, A.~R. Teel, and L.~Praly, ``Small-gain theorem for {ISS} systems
+  and applications,'' \emph{Mathematics of Control, Signals and Systems},
+  vol.~7, pp. 95--120, 1994.
+
+\bibitem{khalil2002}
+H.~K. Khalil, \emph{Nonlinear Systems}, 3rd~ed.\hskip 1em plus 0.5em minus
+  0.4em\relax Upper Saddle River, NJ, USA: Prentice Hall, 2002.
+
+\bibitem{shamma1991}
+J.~S. Shamma and M.~Athans, ``Guaranteed properties of gain scheduled control
+  for linear parameter-varying plants,'' \emph{Automatica}, vol.~27, no.~3, pp.
+  559--564, 1991.
+
+\bibitem{wu1996}
+F.~Wu, X.~H. Yang, A.~Packard, and G.~Becker, ``Induced {$L_2$}-norm control
+  for {LPV} systems with bounded parameter variation rates,''
+  \emph{International Journal of Robust and Nonlinear Control}, vol.~6, no.
+  9--10, pp. 983--998, 1996.
+
+\bibitem{scherer2001}
+C.~W. Scherer, ``{LPV} control and full block multipliers,'' \emph{Automatica},
+  vol.~37, no.~3, pp. 361--375, 2001.
+
+\bibitem{rugh2000}
+W.~J. Rugh and J.~S. Shamma, ``Research on gain scheduling,''
+  \emph{Automatica}, vol.~36, no.~10, pp. 1401--1425, 2000.
+
+\bibitem{megretski1997}
+A.~Megretski and A.~Rantzer, ``System analysis via integral quadratic
+  constraints,'' \emph{IEEE Transactions on Automatic Control}, vol.~42, no.~6,
+  pp. 819--830, 1997.
+
+\bibitem{seiler2015}
+P.~Seiler, ``Stability analysis with dissipation inequalities and integral
+  quadratic constraints,'' \emph{IEEE Transactions on Automatic Control},
+  vol.~60, no.~6, pp. 1704--1709, 2015.
+
+\bibitem{kharitonov1979}
+V.~L. Kharitonov, ``Asymptotic stability of an equilibrium position of a family
+  of systems of linear differential equations,'' \emph{Differential Equations},
+  vol.~14, pp. 1483--1485, 1979.
+
+\bibitem{vanwaarde2020}
+H.~J. van Waarde, J.~Eising, H.~L. Trentelman, and M.~K. Camlibel, ``Data
+  informativity: A new perspective on data-driven analysis and control,''
+  \emph{IEEE Transactions on Automatic Control}, vol.~65, no.~11, pp.
+  4753--4768, 2020.
+
+\bibitem{byrnes1990regulation}
+A.~Isidori and C.~I. Byrnes, ``Output regulation of nonlinear systems,''
+  \emph{IEEE Transactions on Automatic Control}, vol.~35, no.~2, pp. 131--140,
+  1990.
+
+\bibitem{huang2004output}
+J.~Huang, \emph{Nonlinear Output Regulation: Theory and Applications}.\hskip
+  1em plus 0.5em minus 0.4em\relax Philadelphia, PA, USA: Society for
+  Industrial and Applied Mathematics, 2004.
+
+\bibitem{silverman1969}
+L.~M. Silverman, ``Inversion of multivariable linear systems,'' \emph{IEEE
+  Transactions on Automatic Control}, vol.~14, no.~3, pp. 270--276, 1969.
+
+\bibitem{sain1969}
+M.~K. Sain and J.~L. Massey, ``Invertibility of linear time-invariant dynamical
+  systems,'' \emph{IEEE Transactions on Automatic Control}, vol.~14, no.~2, pp.
+  141--149, 1969.
+
+\bibitem{hirschorn1979}
+R.~M. Hirschorn, ``Invertibility of multivariable nonlinear control systems,''
+  \emph{IEEE Transactions on Automatic Control}, vol.~24, no.~6, pp. 855--865,
+  1979.
+
+\bibitem{hunt1997}
+L.~R. Hunt and G.~Meyer, ``Stable inversion for nonlinear systems,''
+  \emph{Automatica}, vol.~33, no.~8, pp. 1549--1554, 1997.
+
+\bibitem{devasia1996}
+S.~Devasia, D.~Chen, and B.~Paden, ``Nonlinear inversion-based output
+  tracking,'' \emph{IEEE Transactions on Automatic Control}, vol.~41, no.~7,
+  pp. 930--942, 1996.
+
+\bibitem{zou1999}
+Q.~Zou and S.~Devasia, ``Preview-based stable-inversion for output tracking of
+  linear systems,'' \emph{Journal of Dynamic Systems, Measurement, and
+  Control}, vol. 121, no.~4, pp. 625--630, 1999.
+
+\bibitem{tomizuka1987zpetc}
+M.~Tomizuka, ``Zero phase error tracking algorithm for digital control,''
+  \emph{Journal of Dynamic Systems, Measurement, and Control}, vol. 109, no.~1,
+  pp. 65--68, 1987.
+
+\bibitem{basar1995}
+T.~Ba{\c{s}}ar and P.~Bernhard, \emph{{$H_\infty$} Optimal Control and Related
+  Minimax Design Problems: A Dynamic Game Approach}, 2nd~ed.\hskip 1em plus
+  0.5em minus 0.4em\relax Boston, MA, USA: Birkh{\"a}user, 1995.
+
+\bibitem{francis1987}
+B.~A. Francis, \emph{A Course in {$\mathcal{H}_\infty$} Control Theory}.\hskip
+  1em plus 0.5em minus 0.4em\relax Berlin, Germany: Springer, 1987.
+
+\bibitem{glover1988}
+K.~Glover and J.~C. Doyle, ``State-space formulae for all stabilizing
+  controllers that satisfy an {$\mathcal{H}_\infty$}-norm bound and relations
+  to risk sensitivity,'' \emph{Systems \& Control Letters}, vol.~11, no.~3, pp.
+  167--172, 1988.
+
+\bibitem{doyle1989}
+J.~C. Doyle, K.~Glover, P.~P. Khargonekar, and B.~A. Francis, ``State-space
+  solutions to standard {$\mathcal{H}_2$} and {$\mathcal{H}_\infty$} control
+  problems,'' \emph{IEEE Transactions on Automatic Control}, vol.~34, no.~8,
+  pp. 831--847, 1989.
+
+\bibitem{kwakernaak1993}
+H.~Kwakernaak, ``Robust control and {$H_\infty$} optimization---tutorial
+  paper,'' \emph{Automatica}, vol.~29, no.~2, pp. 255--273, 1993.
+
+\bibitem{gunes2020rip}
+U.~G{\"u}ne{\c{s}}, A.~Sel, B.~K{\"u}rk{\c{c}}{\"u}, and C.~Kasnako{\u{g}}lu,
+  ``A comparison of {$\mathcal{H}_\infty$}-synthesis and feedback linearization
+  for rotary inverted pendulum,'' in \emph{2020 11th International Conference
+  on Mechanical and Aerospace Engineering (ICMAE)}, 2020, pp. 180--185.
+
+\bibitem{ozcelik2023gimbal}
+M.~{\"O}z{\c{c}}elik, B.~K{\"u}rk{\c{c}}{\"u}, and Z.~Y. Bayraktaro{\u{g}}lu,
+  ``Experimental comparison of {$\mathcal{H}_\infty$} synthesis and feedback
+  linearization on a {MIMO} gimbal example,'' in \emph{2023 IEEE Conference on
+  Control Technology and Applications (CCTA)}, 2023, pp. 984--991.
+
+\bibitem{glover1989}
+K.~Glover and D.~McFarlane, ``Robust stabilization of normalized coprime factor
+  plant descriptions with {$H_\infty$}-bounded uncertainty,'' \emph{IEEE
+  Transactions on Automatic Control}, vol.~34, no.~8, pp. 821--830, 1989.
+
+\bibitem{mcfarlane1992}
+D.~McFarlane and K.~Glover, ``A loop-shaping design procedure using
+  {$\mathcal{H}_\infty$} synthesis,'' \emph{IEEE Transactions on Automatic
+  Control}, vol.~37, no.~6, pp. 759--769, 1992.
+
+\bibitem{akyurek2015stabilizer}
+S.~Aky{\"u}rek, G.~S. {\"O}zden, B.~K{\"u}rk{\c{c}}{\"u}, U.~Kaynak, and
+  C.~Kasnako{\u{g}}lu, ``Design of a flight stabilizer for fixed-wing aircrafts
+  using {$\mathcal{H}_\infty$} loop-shaping method,'' in \emph{2015 9th
+  International Conference on Electrical and Electronics Engineering (ELECO)},
+  2015, pp. 790--795.
+
+\bibitem{doyle1978}
+J.~C. Doyle, ``Guaranteed margins for {LQG} regulators,'' \emph{IEEE
+  Transactions on Automatic Control}, vol.~23, no.~4, pp. 756--757, 1978.
+
+\bibitem{safonov1977}
+M.~G. Safonov and M.~Athans, ``Gain and phase margin for multiloop {LQG}
+  regulators,'' \emph{IEEE Transactions on Automatic Control}, vol.~22, no.~2,
+  pp. 173--179, 1977.
+
+\bibitem{doyle1981}
+J.~C. Doyle and G.~Stein, ``Multivariable feedback design: Concepts for a
+  classical/modern synthesis,'' \emph{IEEE Transactions on Automatic Control},
+  vol.~26, no.~1, pp. 4--16, 1981.
+
+\bibitem{stein1987}
+G.~Stein and M.~Athans, ``The {LQG/LTR} procedure for multivariable feedback
+  control design,'' \emph{IEEE Transactions on Automatic Control}, vol.~32,
+  no.~2, pp. 105--114, 1987.
+
+\bibitem{kurkcu2015bldc}
+B.~K{\"u}rk{\c{c}}{\"u} and C.~Kasnako{\u{g}}lu, ``{LQG/LTR} position control
+  of an {BLDC} motor with experimental validation,'' in \emph{2015 9th
+  International Conference on Electrical and Electronics Engineering (ELECO)},
+  2015, pp. 796--800.
+
+\bibitem{kurkcu2018tec}
+------, ``Robust temperature control of a thermoelectric cooler via
+  {$\mu$}-synthesis,'' \emph{Journal of Electronic Materials}, vol.~47, no.~8,
+  pp. 4421--4429, 2018.
+
+\bibitem{boyd1994}
+S.~Boyd, L.~E. Ghaoui, E.~Feron, and V.~Balakrishnan, \emph{Linear Matrix
+  Inequalities in System and Control Theory}.\hskip 1em plus 0.5em minus
+  0.4em\relax Philadelphia, PA, USA: SIAM, 1994.
+
+\bibitem{gahinet1994}
+P.~Gahinet and P.~Apkarian, ``A linear matrix inequality approach to
+  {$\mathcal{H}_\infty$} control,'' \emph{International Journal of Robust and
+  Nonlinear Control}, vol.~4, no.~4, pp. 421--448, 1994.
+
+\bibitem{rantzer1996kyp}
+A.~Rantzer, ``On the {Kalman--Yakubovich--Popov} lemma,'' \emph{Systems \&
+  Control Letters}, vol.~28, no.~1, pp. 7--10, 1996.
+
+\bibitem{chilali1996}
+M.~Chilali and P.~Gahinet, ``{$H_\infty$} design with pole placement
+  constraints: An {LMI} approach,'' \emph{IEEE Transactions on Automatic
+  Control}, vol.~41, no.~3, pp. 358--367, 1996.
+
+\bibitem{scherer1997}
+C.~W. Scherer, P.~Gahinet, and M.~Chilali, ``Multiobjective output-feedback
+  control via {LMI} optimization,'' \emph{IEEE Transactions on Automatic
+  Control}, vol.~42, no.~7, pp. 896--911, 1997.
+
+\bibitem{apkarian1995}
+P.~Apkarian and P.~Gahinet, ``A convex characterization of gain-scheduled
+  {$\mathcal{H}_\infty$} controllers,'' \emph{IEEE Transactions on Automatic
+  Control}, vol.~40, no.~5, pp. 853--864, 1995.
+
+\bibitem{apkarian2006}
+P.~Apkarian and D.~Noll, ``Nonsmooth {$\mathcal{H}_\infty$} synthesis,''
+  \emph{IEEE Transactions on Automatic Control}, vol.~51, no.~1, pp. 71--86,
+  2006.
+
+\bibitem{hirao2023sea}
+M.~Hirao, B.~K{\"u}rk{\c{c}}{\"u}, A.~Ghanbarpour, and M.~Tomizuka, ``Frequency
+  domain analysis of nonlinear series elastic actuator via describing
+  function,'' in \emph{2023 IEEE International Conference on Robotics and
+  Biomimetics (ROBIO)}, 2023, pp. 1290--1295.
+
+\bibitem{lessard2016convexity}
+L.~Lessard and S.~Lall, ``Convexity of decentralized controller synthesis,''
+  \emph{IEEE Transactions on Automatic Control}, vol.~61, no.~10, pp.
+  3122--3127, 2016.
+
+\bibitem{bamieh2002distributed}
+B.~Bamieh, F.~Paganini, and M.~A. Dahleh, ``Distributed control of spatially
+  invariant systems,'' \emph{IEEE Transactions on Automatic Control}, vol.~47,
+  no.~7, pp. 1091--1107, 2002.
+
+\bibitem{micheli2024drsls}
+F.~Micheli, A.~Tsiamis, and J.~Lygeros, ``Data-driven distributionally robust
+  system level synthesis,'' arXiv:2405.18142, 2024.
+
+\bibitem{kempf1999positioning}
+C.~J. Kempf and S.~Kobayashi, ``Disturbance observer and feedforward design for
+  a high-speed direct-drive positioning table,'' \emph{IEEE Transactions on
+  Control Systems Technology}, vol.~7, no.~5, pp. 513--526, 1999.
+
+\bibitem{sariyildiz2015}
+------, ``Stability and robustness of disturbance-observer-based motion control
+  systems,'' \emph{IEEE Transactions on Industrial Electronics}, vol.~62,
+  no.~1, pp. 414--422, 2015.
+
+\bibitem{shim2016}
+H.~Shim, G.~Park, Y.~Joo, J.~Back, and N.~H. Jo, ``Yet another tutorial of
+  disturbance observer: Robust stabilization and recovery of nominal
+  performance,'' \emph{Control Theory and Technology}, vol.~14, no.~3, pp.
+  237--249, 2016.
+
+\bibitem{kurkcu2018nonminimum}
+B.~K{\"u}rk{\c{c}}{\"u}, C.~Kasnako{\u{g}}lu, and M.~{\"O}. Efe,
+  ``Disturbance/uncertainty estimator based robust control of nonminimum phase
+  systems,'' \emph{IEEE/ASME Transactions on Mechatronics}, vol.~23, no.~4, pp.
+  1941--1951, 2018.
+
+\bibitem{bayrak2022adaptive}
+A.~Bayrak, B.~K{\"u}rk{\c{c}}{\"u}, and M.~{\"O}. Efe, ``A new adaptive
+  disturbance/uncertainty estimator based control scheme for {LTI} systems,''
+  \emph{IEEE Access}, vol.~10, pp. 106\,849--106\,858, 2022.
+
+\bibitem{sastry1989}
+S.~Sastry and M.~Bodson, \emph{Adaptive Control: Stability, Convergence, and
+  Robustness}.\hskip 1em plus 0.5em minus 0.4em\relax Englewood Cliffs, NJ,
+  USA: Prentice Hall, 1989.
+
+\bibitem{ioannou1996}
+P.~A. Ioannou and J.~Sun, \emph{Robust Adaptive Control}.\hskip 1em plus 0.5em
+  minus 0.4em\relax Upper Saddle River, NJ, USA: Prentice Hall, 1996.
+
+\bibitem{han2009}
+J.~Han, ``From {PID} to active disturbance rejection control,'' \emph{IEEE
+  Transactions on Industrial Electronics}, vol.~56, no.~3, pp. 900--906, 2009.
+
+\bibitem{guo2016}
+B.-Z. Guo and Z.-L. Zhao, \emph{Active Disturbance Rejection Control for
+  Nonlinear Systems: An Introduction}.\hskip 1em plus 0.5em minus 0.4em\relax
+  Singapore: Wiley, 2016.
+
+\bibitem{kurkcu2019autopilot}
+B.~K{\"u}rk{\c{c}}{\"u} and C.~Kasnako{\u{g}}lu, ``Robust autopilot design
+  based on a disturbance/uncertainty/coupling estimator,'' \emph{IEEE
+  Transactions on Control Systems Technology}, vol.~27, no.~6, pp. 2622--2629,
+  2019.
+
+\bibitem{chen2023robustcbf}
+J.~Chen, Z.~Gao, and Q.~Lin, ``Robust control barrier functions for safe
+  control under uncertainty using extended state observer and output
+  measurement,'' in \emph{Proc. 62nd IEEE Conference on Decision and Control
+  (CDC)}, 2023, pp. 8477--8482.
+
+\bibitem{edwards1998}
+C.~Edwards and S.~K. Spurgeon, \emph{Sliding Mode Control: Theory and
+  Applications}.\hskip 1em plus 0.5em minus 0.4em\relax London, U.K.: Taylor \&
+  Francis, 1998.
+
+\bibitem{levant1993}
+A.~Levant, ``Sliding order and sliding accuracy in sliding mode control,''
+  \emph{International Journal of Control}, vol.~58, no.~6, pp. 1247--1263,
+  1993.
+
+\bibitem{levant2003}
+A.~Levant, ``Higher-order sliding modes, differentiation and output-feedback
+  control,'' \emph{International Journal of Control}, vol.~76, no. 9--10, pp.
+  924--941, 2003.
+
+\bibitem{shtessel2014}
+Y.~Shtessel, C.~Edwards, L.~Fridman, and A.~Levant, \emph{Sliding Mode Control
+  and Observation}.\hskip 1em plus 0.5em minus 0.4em\relax New York, NY, USA:
+  Birkh{\"a}user, 2014.
+
+\bibitem{castanos2006}
+F.~Casta{\~n}os and L.~Fridman, ``Analysis and design of integral sliding
+  manifolds for systems with unmatched perturbations,'' \emph{IEEE Transactions
+  on Automatic Control}, vol.~51, no.~5, pp. 853--858, 2006.
+
+\bibitem{zhang2008fault}
+Y.~Zhang and J.~Jiang, ``Bibliographical review on reconfigurable
+  fault-tolerant control systems,'' \emph{Annual Reviews in Control}, vol.~32,
+  no.~2, pp. 229--252, 2008.
+
+\bibitem{albayrak2022switching}
+M.~Albayrak, B.~K{\"u}rk{\c{c}}{\"u}, and S.~Ayasun, ``Switching based {MIMO}
+  robust autopilot design: A munition example,'' in \emph{2022 13th
+  International Conference on Mechanical and Intelligent Manufacturing
+  Technologies (ICMIMT)}, 2022, pp. 302--307.
+
+\bibitem{akyurek2016loss}
+S.~Aky{\"u}rek, B.~K{\"u}rk{\c{c}}{\"u}, U.~Kaynak, and C.~Kasnako{\u{g}}lu,
+  ``Control loss recovery autopilot design for fixed-wing aircraft,''
+  \emph{IFAC-PapersOnLine}, vol.~49, no.~9, pp. 117--123, 2016.
+
+\bibitem{branicky1998multiple}
+M.~S. Branicky, ``Multiple {Lyapunov} functions and other analysis tools for
+  switched and hybrid systems,'' \emph{IEEE Transactions on Automatic Control},
+  vol.~43, no.~4, pp. 475--482, 1998.
+
+\bibitem{hespanha1999dwell}
+J.~P. Hespanha and A.~S. Morse, ``Stability of switched systems with average
+  dwell-time,'' in \emph{Proceedings of the 38th IEEE Conference on Decision
+  and Control}, 1999, pp. 2655--2660.
+
+\bibitem{liberzon2003switching}
+D.~Liberzon, \emph{Switching in Systems and Control}.\hskip 1em plus 0.5em
+  minus 0.4em\relax Boston, MA, USA: Birkh{\"a}user, 2003.
+
+\bibitem{shorten2007switched}
+R.~Shorten, F.~Wirth, O.~Mason, K.~Wulff, and C.~King, ``Stability criteria for
+  switched and hybrid systems,'' \emph{SIAM Review}, vol.~49, no.~4, pp.
+  545--592, 2007.
+
+\bibitem{rohrs1985}
+C.~E. Rohrs, L.~Valavani, M.~Athans, and G.~Stein, ``Robustness of
+  continuous-time adaptive control algorithms in the presence of unmodeled
+  dynamics,'' \emph{IEEE Transactions on Automatic Control}, vol.~30, no.~9,
+  pp. 881--889, 1985.
+
+\bibitem{cao2008}
+C.~Cao and N.~Hovakimyan, ``Design and analysis of a novel {$L_1$} adaptive
+  control architecture with guaranteed transient performance,'' \emph{IEEE
+  Transactions on Automatic Control}, vol.~53, no.~2, pp. 586--591, 2008.
+
+\bibitem{davison1976servo}
+E.~J. Davison, ``The robust control of a servomechanism problem for linear
+  time-invariant multivariable systems,'' \emph{IEEE Transactions on Automatic
+  Control}, vol.~21, no.~1, pp. 25--34, 1976.
+
+\bibitem{saberi2000regulation}
+A.~Saberi, A.~A. Stoorvogel, and P.~Sannuti, \emph{Control of Linear Systems
+  with Regulation and Input Constraints}.\hskip 1em plus 0.5em minus
+  0.4em\relax London, U.K.: Springer, 2000.
+
+\bibitem{langson2004}
+W.~Langson, I.~Chryssochoos, S.~V. Rakovi{\'c}, and D.~Q. Mayne, ``Robust model
+  predictive control using tubes,'' \emph{Automatica}, vol.~40, no.~1, pp.
+  125--133, 2004.
+
+\bibitem{mayne2005}
+D.~Q. Mayne, M.~M. Seron, and S.~V. Rakovi{\'c}, ``Robust model predictive
+  control of constrained linear systems with bounded disturbances,''
+  \emph{Automatica}, vol.~41, no.~2, pp. 219--224, 2005.
+
+\bibitem{goulart2006}
+P.~J. Goulart, E.~C. Kerrigan, and J.~M. Maciejowski, ``Optimization over state
+  feedback policies for robust control with constraints,'' \emph{Automatica},
+  vol.~42, no.~4, pp. 523--533, 2006.
+
+\bibitem{rawlings2017}
+J.~B. Rawlings, D.~Q. Mayne, and M.~M. Diehl, \emph{Model Predictive Control:
+  Theory, Computation, and Design}, 2nd~ed.\hskip 1em plus 0.5em minus
+  0.4em\relax Madison, WI, USA: Nob Hill Publishing, 2017.
+
+\bibitem{qin2003industrialmpc}
+S.~J. Qin and T.~A. Badgwell, ``A survey of industrial model predictive control
+  technology,'' \emph{Control Engineering Practice}, vol.~11, no.~7, pp.
+  733--764, 2003.
+
+\bibitem{leeman2024fastsls}
+A.~P. Leeman, J.~K{\"o}hler, F.~Messerer, A.~Lahr, M.~Diehl, and M.~N.
+  Zeilinger, ``Fast system level synthesis: Robust model predictive control
+  using Riccati recursions,'' \emph{IFAC-PapersOnLine}, vol.~58, no.~18,
+  pp. 173--180, 2024.
+
+\bibitem{sieber2025sltmpc}
+J.~Sieber, A.~Didier, and M.~N. Zeilinger, ``Computationally efficient system
+  level tube-MPC for uncertain systems,'' \emph{Automatica}, vol.~180,
+  Art. no. 112466, 2025.
+
+\bibitem{campi2008exact}
+M.~C. Campi and S.~Garatti, ``The exact feasibility of randomized solutions of
+  uncertain convex programs,'' \emph{SIAM Journal on Optimization}, vol.~19,
+  no.~3, pp. 1211--1230, 2008.
+
+\bibitem{coulson2022drdeepc}
+J.~Coulson, J.~Lygeros, and F.~D{\"o}rfler, ``Distributionally robust chance
+  constrained data-enabled predictive control,'' \emph{IEEE Transactions on
+  Automatic Control}, vol.~67, no.~7, pp. 3289--3304, 2022.
+
+\bibitem{micheli2022drmpc}
+F.~Micheli, T.~Summers, and J.~Lygeros, ``Data-driven distributionally robust
+  MPC for systems with uncertain dynamics,'' in \emph{Proc. 61st IEEE
+  Conference on Decision and Control (CDC)}, 2022, pp. 4788--4793.
+
+\bibitem{fochesato2022drbounds}
+M.~Fochesato and J.~Lygeros, ``Data-driven distributionally robust bounds for
+  stochastic model predictive control,'' in \emph{Proc. 61st IEEE Conference
+  on Decision and Control (CDC)}, 2022, pp. 3611--3616.
+
+\bibitem{teutsch2025stochasticdpc}
+J.~Teutsch, S.~Kerz, D.~Wollherr, and M.~Leibold, ``Sampling-based stochastic
+  data-driven predictive control under data uncertainty,'' \emph{IEEE
+  Transactions on Automatic Control}, early access, 2025,
+  doi: 10.1109/TAC.2025.3617610.
+
+\bibitem{hewing2020learningmpc}
+L.~Hewing, K.~P. Wabersich, M.~Menner, and M.~N. Zeilinger, ``Learning-based
+  model predictive control: Toward safe learning in control,'' \emph{Annual
+  Review of Control, Robotics, and Autonomous Systems}, vol.~3, pp. 269--296,
+  2020.
+
+\bibitem{brunke2022safe}
+L.~Brunke, M.~Greeff, A.~W. Hall, Z.~Yuan, S.~Zhou, J.~Panerati, and A.~P.
+  Schoellig, ``Safe learning in robotics: From learning-based control to safe
+  reinforcement learning,'' \emph{Annual Review of Control, Robotics, and
+  Autonomous Systems}, vol.~5, pp. 411--444, 2022.
+
+\bibitem{wabersich2021safetyfilter}
+K.~P. Wabersich and M.~N. Zeilinger, ``A predictive safety filter for
+  learning-based control of constrained nonlinear dynamical systems,''
+  \emph{Automatica}, vol. 129, p. 109597, 2021.
+
+\bibitem{ames2017cbf}
+A.~D. Ames, X.~Xu, J.~W. Grizzle, and P.~Tabuada, ``Control barrier function
+  based quadratic programs for safety critical systems,'' \emph{IEEE
+  Transactions on Automatic Control}, vol.~62, no.~8, pp. 3861--3876, 2017.
+
+\bibitem{lindemann2024rocbf}
+L.~Lindemann, A.~Robey, L.~Jiang, S.~Das, S.~Tu, and N.~Matni, ``Learning
+  robust output control barrier functions from safe expert demonstrations,''
+  \emph{IEEE Open Journal of Control Systems}, vol.~3, pp. 158--172, 2024.
+
+\bibitem{alan2025rcbf}
+A.~Alan, T.~G. Moln{\'a}r, A.~D. Ames, and G.~Orosz, ``Generalizing robust
+  control barrier functions from a controller design perspective,''
+  \emph{IEEE Open Journal of Control Systems}, vol.~4, pp. 54--69, 2025.
+
+\bibitem{kandel2024safelearningmpc}
+A.~Kandel and S.~J. Moura, ``Safe learning MPC with limited model knowledge
+  and data,'' \emph{IEEE Transactions on Control Systems Technology}, vol.~32,
+  no.~2, pp. 472--487, 2024.
+
+\bibitem{ljung1999}
+L.~Ljung, \emph{System Identification: Theory for the User}, 2nd~ed.\hskip 1em
+  plus 0.5em minus 0.4em\relax Upper Saddle River, NJ, USA: Prentice Hall,
+  1999.
+
+\bibitem{schrama1992}
+R.~J.~P. Schrama, ``Accurate identification for control: The necessity of an
+  iterative scheme,'' \emph{IEEE Transactions on Automatic Control}, vol.~37,
+  no.~7, pp. 991--994, 1992.
+
+\bibitem{ninness1995quality}
+B.~Ninness and G.~C. Goodwin, ``Estimation of model quality,''
+  \emph{Automatica}, vol.~31, no.~12, pp. 1771--1797, 1995.
+
+\bibitem{hjalmarsson2005}
+H.~Hjalmarsson, ``From experiment design to closed-loop control,''
+  \emph{Automatica}, vol.~41, no.~3, pp. 393--438, 2005.
+
+\bibitem{gevers2005identcontrol}
+M.~Gevers, ``Identification for control: From the early achievements to the
+  revival of experiment design,'' \emph{European Journal of Control}, vol.~11,
+  no. 4--5, pp. 335--352, 2005.
+
+\bibitem{milanese1991set}
+M.~Milanese and A.~Vicino, ``Optimal estimation theory for dynamic systems with
+  set membership uncertainty: An overview,'' \emph{Automatica}, vol.~27, no.~6,
+  pp. 997--1009, 1991.
+
+\bibitem{berberich2023priordata}
+J.~Berberich, C.~W. Scherer, and F.~Allg{\"o}wer, ``Combining prior knowledge
+  and data for robust controller design,'' \emph{IEEE Transactions on
+  Automatic Control}, vol.~68, no.~8, pp. 4618--4633, 2023.
+
+\bibitem{efe2024masked}
+M.~{\"O}. Efe, B.~K{\"u}rk{\c{c}}{\"u}, C.~Kasnako{\u{g}}lu, Z.~Mohamed, and
+  Z.~Liu, ``Masked multiple state space model identification using {FRD} and
+  evolutionary optimization,'' \emph{IEEE Transactions on Industrial
+  Informatics}, vol.~20, no.~7, pp. 9861--9869, 2024.
+
+\bibitem{willems2005}
+J.~C. Willems, P.~Rapisarda, I.~Markovsky, and B.~L. M.~D. Moor, ``A note on
+  persistency of excitation,'' \emph{Systems \& Control Letters}, vol.~54,
+  no.~4, pp. 325--329, 2005.
+
+\bibitem{coulson2019}
+J.~Coulson, J.~Lygeros, and F.~D{\"o}rfler, ``Data-enabled predictive control:
+  In the shallows of the {DeePC},'' in \emph{2019 18th European Control
+  Conference (ECC)}, 2019, pp. 307--312.
+
+\bibitem{depersis2020}
+C.~D. Persis and P.~Tesi, ``Formulas for data-driven control: Stabilization,
+  optimality, and robustness,'' \emph{IEEE Transactions on Automatic Control},
+  vol.~65, no.~3, pp. 909--924, 2020.
+
+\bibitem{berberich2021}
+J.~Berberich, J.~K{\"o}hler, M.~A. M{\"u}ller, and F.~Allg{\"o}wer,
+  ``Data-driven model predictive control with stability and robustness
+  guarantees,'' \emph{IEEE Transactions on Automatic Control}, vol.~66, no.~4,
+  pp. 1702--1717, 2021.
+
+\bibitem{bongard2023robustddmpc}
+J.~Bongard, J.~Berberich, J.~K{\"o}hler, and F.~Allg{\"o}wer, ``Robust
+  stability analysis of a simple data-driven model predictive control
+  approach,'' \emph{IEEE Transactions on Automatic Control}, vol.~68, no.~5,
+  pp. 2625--2637, 2023.
+
+\bibitem{pan2023stochasticfundamental}
+G.~Pan, R.~Ou, and T.~Faulwasser, ``On a stochastic fundamental lemma and its
+  use for data-driven optimal control,'' \emph{IEEE Transactions on Automatic
+  Control}, vol.~68, no.~10, pp. 5922--5937, 2023.
+
+\bibitem{alanwar2023reachability}
+A.~Alanwar, A.~Koch, F.~Allg{\"o}wer, and K.~H. Johansson, ``Data-driven
+  reachability analysis from noisy data,'' \emph{IEEE Transactions on
+  Automatic Control}, vol.~68, no.~5, pp. 3054--3069, 2023.
+
+\bibitem{farjadnia2023reachability}
+M.~Farjadnia, A.~Alanwar, M.~U. B.~Niazi, M.~Molinari, and K.~H. Johansson,
+  ``Robust data-driven predictive control of unknown nonlinear systems using
+  reachability analysis,'' \emph{European Journal of Control}, vol.~74,
+  Art. no. 100878, 2023.
+
+\bibitem{hu2024ltvdpc}
+K.~Hu and T.~Liu, ``Robust data-driven predictive control for linear
+  time-varying systems,'' \emph{IEEE Control Systems Letters}, vol.~8,
+  pp. 910--915, 2024.
+
+\bibitem{huang2024kerneldeepc}
+L.~Huang, J.~Lygeros, and F.~D{\"o}rfler, ``Robust and kernelized data-enabled
+  predictive control for nonlinear systems,'' \emph{IEEE Transactions on
+  Control Systems Technology}, vol.~32, no.~2, pp. 611--624, 2024.
+
+\bibitem{depersis2024eventdata}
+C.~De~Persis, R.~Postoyan, and P.~Tesi, ``Event-triggered control from data,''
+  \emph{IEEE Transactions on Automatic Control}, vol.~69, no.~6,
+  pp. 3780--3795, 2024.
+
+\bibitem{bamieh1992sampled}
+B.~A. Bamieh and J.~J.~B.~Pearson, ``A general framework for linear periodic
+  systems with applications to {$H_\infty$} sampled-data control,'' \emph{IEEE
+  Transactions on Automatic Control}, vol.~37, no.~4, pp. 418--435, 1992.
+
+\bibitem{gu2003delay}
+K.~Gu, V.~L. Kharitonov, and J.~Chen, \emph{Stability of Time-Delay
+  Systems}.\hskip 1em plus 0.5em minus 0.4em\relax Boston, MA, USA:
+  Birkh{\"a}user, 2003.
+
+\bibitem{fridman2014delay}
+E.~Fridman, \emph{Introduction to Time-Delay Systems: Analysis and
+  Control}.\hskip 1em plus 0.5em minus 0.4em\relax Cham, Switzerland:
+  Birkh{\"a}user, 2014.
+
+\bibitem{zhang2001networked}
+W.~Zhang, M.~S. Branicky, and S.~M. Phillips, ``Stability of networked control
+  systems,'' \emph{IEEE Control Systems Magazine}, vol.~21, no.~1, pp. 84--99,
+  2001.
+
+\bibitem{hespanha2007networked}
+J.~P. Hespanha, P.~Naghshtabrizi, and Y.~Xu, ``A survey of recent results in
+  networked control systems,'' \emph{Proceedings of the IEEE}, vol.~95, no.~1,
+  pp. 138--162, 2007.
+
+\bibitem{seiler2005networked}
+P.~Seiler and R.~Sengupta, ``An {$H_\infty$} approach to networked control,''
+  \emph{IEEE Transactions on Automatic Control}, vol.~50, no.~3, pp. 356--364,
+  2005.
+
+\bibitem{moore1981balanced}
+B.~C. Moore, ``Principal component analysis in linear systems: Controllability,
+  observability, and model reduction,'' \emph{IEEE Transactions on Automatic
+  Control}, vol.~26, no.~1, pp. 17--32, 1981.
+
+\bibitem{glover1984hankel}
+K.~Glover, ``All optimal {Hankel}-norm approximations of linear multivariable
+  systems and their {$L_\infty$} error bounds,'' \emph{International Journal of
+  Control}, vol.~39, no.~6, pp. 1115--1193, 1984.
+
+\bibitem{kothare1994antiwindup}
+M.~V. Kothare, P.~J. Campo, M.~Morari, and C.~N. Nett, ``A unified framework
+  for the study of anti-windup designs,'' \emph{Automatica}, vol.~30, no.~12,
+  pp. 1869--1883, 1994.
+
+\bibitem{grimm2003antiwindup}
+G.~Grimm, J.~Hatfield, I.~Postlethwaite, A.~R. Teel, M.~C. Turner, and
+  L.~Zaccarian, ``Anti-windup for stable linear systems with input saturation:
+  An {LMI}-based synthesis,'' \emph{IEEE Transactions on Automatic Control},
+  vol.~48, no.~9, pp. 1509--1525, 2003.
+
+\bibitem{zaccarian2011antiwindup}
+L.~Zaccarian and A.~R. Teel, \emph{Modern Anti-Windup Synthesis: Control
+  Augmentation for Actuator Saturation}.\hskip 1em plus 0.5em minus 0.4em\relax
+  Princeton, NJ, USA: Princeton University Press, 2011.
+
+\bibitem{fisac2019safety}
+J.~F. Fisac, A.~K. Akametalu, M.~N. Zeilinger, S.~Kaynama, J.~H. Gillula, and
+  C.~J. Tomlin, ``A general safety framework for learning-based control in
+  uncertain robotic systems,'' \emph{IEEE Transactions on Automatic Control},
+  vol.~64, no.~7, pp. 2737--2752, 2019.
+
+\end{thebibliography}
+
+\end{document}
