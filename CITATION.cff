@@ -1,14 +1,15 @@
 cff-version: 1.2.0
 message: "If you use this preprint, please cite it using the metadata below."
 type: unpublished
-title: "Robust Control Under Uncertainty: A Review of Synthesis, Estimation, and Data-Driven Design"
+title: "Robust Control Under Uncertainty - A Review of Synthesis, Estimation, and Data-Driven Design"
 authors:
   - family-names: "Kuzu"
     given-names: "Rıdvan Yağız"
 version: "1.0"
 date-released: 2026-08-05
+doi: "10.5281/zenodo.21815093"
 repository: "https://github.com/ridvanyagizkuzu/robust-control-under-uncertainty"
-url: "https://ridvanyagizkuzu.github.io/robust-control-under-uncertainty/"
+url: "https://doi.org/10.5281/zenodo.21815093"
 abstract: >-
   Robust control comprises design traditions that place the burden of uncertainty
   management in different parts of the closed loop. This critical narrative review
