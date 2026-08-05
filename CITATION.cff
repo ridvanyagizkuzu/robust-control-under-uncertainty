@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this preprint, please cite it using the metadata below."
+type: unpublished
+title: "Robust Control Under Uncertainty: A Review of Synthesis, Estimation, and Data-Driven Design"
+authors:
+  - family-names: "Kuzu"
+    given-names: "Rıdvan Yağız"
+version: "1.0"
+date-released: 2026-08-05
+repository: "https://github.com/ridvanyagizkuzu/robust-control-under-uncertainty"
+url: "https://ridvanyagizkuzu.github.io/robust-control-under-uncertainty/"
+abstract: >-
+  Robust control comprises design traditions that place the burden of uncertainty
+  management in different parts of the closed loop. This critical narrative review
+  evaluates 170 foundational and recent sources through a common contract consisting
+  of the uncertainty object, regulated property, mathematical certificate, and
+  implementation envelope. It connects classical synthesis, estimation-assisted and
+  hybrid control, stable inversion, predictive control, data-driven methods, and
+  implementation-aware analysis.
+keywords:
+  - robust control
+  - H-infinity control
+  - mu-synthesis
+  - disturbance observer
+  - sliding-mode control
+  - stable inversion
+  - robust model predictive control
+  - data-driven control
